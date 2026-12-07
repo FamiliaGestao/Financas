@@ -8,15 +8,16 @@
 6. **Cartões e Faturas**:
    - Parcelamentos distribuem centavos residuais na 1ª parcela por padrão (`R$ 100,00 / 3 = R$ 33,34 + R$ 33,33 + R$ 33,33`).
    - Política padrão `full_on_purchase`: passivo integral reconhecido no ledger na data da compra; parcelas futuras não são somadas novamente ao limite utilizado.
-   - Pagamentos de fatura reduzem `LIABILITY_CARD` e `ASSET_LIQUID` sem gerar nova despesa de consumo.
-   - Pagamento parcial mantém o saldo remanescente sem inventar juros nem migrar automaticamente para a próxima fatura.
+   - Pagamentos de fatura reduzem `LIABILITY_CARD` e `ASSET_LIQUID` sem gerar nova despesa de consumo; pagamentos parciais preservam o saldo restante sem inventar juros.
 7. **Estornos e Reembolsos**: Reduzem despesa/passivo com vínculo ao evento original, sem inflar receita recorrente.
-8. **Reservas e Metas**: Aportes e resgates em reservas próprias não são consumo nem receita; reservas protegidas nunca são alocadas acima do saldo disponível livre.
-9. **As Três Visões Financeiras**:
-   - `V1 Consumo`: despesas realizadas + compras no cartão pelo valor integral na data da compra, deduzidos estornos.
-   - `V2 Compromissos`: obrigações do mês + parcelas de cartão devidas no mês (sem duplicar compra integral com parcelas).
-   - `V3 Caixa Realizado`: entradas e saídas efetivamente liquidadas nas contas líquidas.
-10. **SafeToSpend**:
-    - Soma real das contas líquidas (sem zerar contas negativas).
-    - No mesmo dia, saídas são ordenadas antes de entradas previstas.
-    - Expõe explicitamente risco de déficit intramês (`cashDeficitRiskCents`, `firstRiskDate`) mesmo quando o saldo mensal consolidado é positivo.
+8. **Orçamentos e Provisões Sazonais (Ciclo B)**:
+   - Propostas adaptativas e sugestões de rebalanceamento nunca são aplicadas automaticamente.
+   - Provisões sazonais não são confundidas com despesas efetivamente pagas.
+   - SafeToSpend V2 (`sts-v2.0.0`) é limitado simultaneamente pela folga de caixa e pela folga orçamentária aprovada: `max(0, min(folga_caixa, folga_orcamento))`.
+9. **Dívidas, Metas, Patrimônio e Fechamento (Ciclo B)**:
+   - Principal amortizado de dívida entra em `LIABILITY_DEBT` sem ser confundido com despesa de consumo; juros/encargos entram separadamente.
+   - Não inventar taxas, descontos de quitação nem rendimentos futuros de investimentos em metas.
+   - Reservas protegidas já vinculadas a contas não são duplicadas no patrimônio líquido; avaliações estimadas de bens não representam liquidez disponível.
+   - Simulações "E se?" são isoladas e imutáveis frente ao ledger real.
+   - Fechamento mensal nunca é marcado como `is_reconciled = true` quando `reconciliation_diff_cents <> 0`.
+10. **Importação CSV**: Idempotência por hash SHA-256 do arquivo e chave por linha; registros ambíguos nunca são importados automaticamente.

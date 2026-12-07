@@ -2,6 +2,7 @@ import { maxCents, minCents, sumCents, type Cents } from "@/domain/money";
 import type {
   Account,
   CreditCardStatement,
+  Debt,
   FinancialGoal,
   FinancialReserve,
   FinancialTransaction,
@@ -11,7 +12,7 @@ import type {
 import type { EngineResult } from "@/engines/contracts";
 import { expandRecurrencesInWindow } from "@/engines/fce/recurrence";
 
-export const STS_VERSION = "sts-v1.0.0";
+export const STS_VERSION = "sts-v2.0.0";
 
 export type SafeToSpendStatus = "regular" | "preliminary" | "limited" | "unavailable";
 
@@ -28,11 +29,13 @@ export interface SafeToSpendInput {
   transactions: readonly FinancialTransaction[];
   incomeSources: readonly IncomeSource[];
   recurrences: readonly RecurringTransaction[];
-  /** Margem de segurança mínima configurável (ex: R$ 0 ou reserva operacional) */
+  /** Dívidas ativas com parcela mensal informada (Ciclo B) */
+  debts?: readonly Debt[];
+  /** Margem de segurança mínima configurável */
   safetyMarginCents?: Cents;
-  /** Necessidades essenciais ainda previstas no horizonte (alimentação, transporte, saúde) se informadas */
+  /** Necessidades essenciais ainda previstas no horizonte */
   essentialNeedsPendingCents?: Cents;
-  /** Folga orçamentária aprovada (disponível a partir do Ciclo B; null no Ciclo A) */
+  /** Folga orçamentária aprovada vinda do BIE (Ciclo B; null quando não há orçamento aprovado) */
   approvedBudgetSlackCents?: Cents | null;
   /** Dias mínimos da janela conservadora quando não houver próximo recebimento confirmado */
   conservativeMinDays?: number;
@@ -107,9 +110,8 @@ function nextOccurrenceOfDay(today: string, dayOfMonth: number): string {
 }
 
 /**
- * Calcula o SafeToSpend (Quanto podemos gastar?) em dois horizontes:
- * 1) Até o próximo recebimento confirmado (ou janela conservadora)
- * 2) Até o fechamento do mês
+ * Calcula o SafeToSpend V2 definitivo (Ciclo B):
+ * limitado simultaneamente pela folga de caixa e pela folga orçamentária aprovada.
  */
 export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeToSpendReport> {
   const {
@@ -121,6 +123,7 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     transactions,
     incomeSources,
     recurrences,
+    debts = [],
     safetyMarginCents = 0n,
     essentialNeedsPendingCents = 0n,
     approvedBudgetSlackCents = null,
@@ -186,9 +189,7 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
       protectedAccountIds.add(acc.id);
       continue;
     }
-    consolidatedLiquidBalanceCents += acc.reconciledAt !== null && acc.reconciledAt !== undefined
-      ? acc.calculatedBalanceCents
-      : acc.calculatedBalanceCents;
+    consolidatedLiquidBalanceCents += acc.calculatedBalanceCents;
     if (acc.calculatedBalanceCents < 0n) {
       negativeAccountsTotalCents += -acc.calculatedBalanceCents;
     }
@@ -200,18 +201,15 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     );
   }
 
-  // 2. Reservas protegidas: evita dupla subtração quando a reserva já está em conta tipo 'reserve' excluída acima
+  // 2. Reservas protegidas (sem dupla subtração) e metas não respaldadas
   let protectedReservesExcludedCents = 0n;
-  const reserveById = new Map<string, FinancialReserve>();
   for (const r of reserves) {
-    reserveById.set(r.id, r);
     const alreadyExcludedByAccount = r.accountId ? protectedAccountIds.has(r.accountId) : false;
     if (r.isProtected && !alreadyExcludedByAccount) {
       protectedReservesExcludedCents += r.balanceCents;
     }
   }
 
-  // Metas não respaldadas por reserva protegida já deduzida (evita dupla dedução — Seção 20.2)
   const totalAllocatedInProtectedReserves = sumCents(
     reserves.filter((r) => r.isProtected).map((r) => r.allocatedCents),
   );
@@ -223,7 +221,7 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
   const operationalLiquidityCents =
     consolidatedLiquidBalanceCents - protectedReservesExcludedCents - unbackedGoalsExcludedCents;
 
-  // 3. Obrigações vencidas (contas pendentes com vencimento < today e faturas vencidas/parciais com saldo)
+  // 3. Obrigações vencidas, contas pendentes, faturas e parcelas de dívidas
   let overdueObligationsCents = 0n;
   const pendingOutflows: CashEvent[] = [];
   const confirmedInflows: CashEvent[] = [];
@@ -231,12 +229,10 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
   for (const t of transactions) {
     if (t.status === "cancelled" || t.status === "reversed" || t.status === "draft") continue;
 
-    // Compromissos já liquidados não devem ser subtraídos novamente
     if (t.status === "posted" && (!t.settledDate || t.settledDate <= today)) {
       continue;
     }
 
-    // Não duplicar compras no cartão (entram via faturas)
     if (t.kind === "card_purchase") continue;
 
     const eventDate = t.dueDate ?? t.purchaseDate;
@@ -263,7 +259,6 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     }
   }
 
-  // Faturas em aberto / fechadas / parciais / vencidas
   for (const st of statements) {
     const remaining = maxCents(0n, st.totalCents - st.paidCents);
     if (remaining === 0n) continue;
@@ -279,7 +274,27 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     }
   }
 
-  // Recorrências ativas futuras (sem duplicar as já materializadas em transactions)
+  // Dívidas ativas com parcela mensal e dia de vencimento (se não houver pagamento já lançado no ciclo)
+  for (const debt of debts) {
+    if (
+      debt.status !== "active" ||
+      !debt.installmentAmountCents ||
+      debt.installmentAmountCents <= 0n ||
+      !debt.dueDay ||
+      debt.currentBalanceCents <= 0n
+    ) {
+      continue;
+    }
+    const nextDebtDue = nextOccurrenceOfDay(today, debt.dueDay);
+    const installmentDue = minCents(debt.installmentAmountCents, debt.currentBalanceCents);
+    pendingOutflows.push({
+      date: nextDebtDue,
+      order: 1,
+      label: `Parcela dívida: ${debt.creditor}`,
+      deltaCents: -installmentDue,
+    });
+  }
+
   const materializedRecIds = new Set(
     transactions.filter((t) => t.recurringId && t.status !== "cancelled" && t.status !== "reversed").map((t) => t.recurringId!),
   );
@@ -303,7 +318,6 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     }
   }
 
-  // Fontes de renda fixa de alta previsibilidade confirmadas
   for (const src of incomeSources) {
     if (
       !src.isActive ||
@@ -332,7 +346,6 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
     warnings.push("Existem obrigações vencidas que reduzem imediatamente sua disponibilidade segura.");
   }
 
-  // Determinar próximo recebimento confirmado após hoje
   confirmedInflows.sort((a, b) => a.date.localeCompare(b.date));
   const nextConfirmedIncome = confirmedInflows.find((ev) => ev.date > today) ?? null;
   const conservativeEnd = maxCents(
@@ -361,7 +374,6 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
         : []),
     ];
 
-    // Ordem por data e, no mesmo dia, saídas (order 1) ANTES de entradas (order 2)
     events.sort((a, b) => (a.date !== b.date ? a.date.localeCompare(b.date) : a.order - b.order));
 
     let running = startingAfterOverdueAndMargin;
@@ -409,6 +421,14 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
         kind: (ev.deltaCents < 0n ? "commitment" : "inflow") as SafeToSpendBreakdownItem["kind"],
       })),
     ];
+
+    if (approvedBudgetSlackCents !== null && approvedBudgetSlackCents !== undefined) {
+      breakdown.push({
+        label: "Teto da folga orçamentária aprovada",
+        amountCents: approvedBudgetSlackCents,
+        kind: "deduction",
+      });
+    }
 
     if (cashDeficitRiskCents > 0n) {
       breakdown.push({
@@ -459,8 +479,8 @@ export function computeSafeToSpend(input: SafeToSpendInput): EngineResult<SafeTo
         "Saldos de contas negativas reduzem a liquidez consolidada (não são zerados).",
         "No mesmo dia, compromissos são computados antes de entradas previstas.",
         approvedBudgetSlackCents === null
-          ? "Ciclo A (preliminar): sem orçamento mensal aprovado; disponibilidade limitada pela folga de caixa conservadora."
-          : "Disponibilidade limitada pelo menor valor entre folga de caixa e folga orçamentária.",
+          ? "Sem orçamento aprovado para o mês: resultado preliminar limitado pela folga de caixa conservadora."
+          : "Disponibilidade limitada simultaneamente pela folga de caixa e pela folga orçamentária aprovada: max(0, min(caixa, orçamento)).",
       ],
       limitations: [
         !nextConfirmedIncome

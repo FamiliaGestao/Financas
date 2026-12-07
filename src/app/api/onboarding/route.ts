@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAuthenticatedUserId } from "@/security/session";
 import {
   createIncomeSourceService,
   loadDemoScenarioService,
   resetToEmptyWorkspaceService,
   saveOnboardingService,
 } from "@/services/financial-service";
+import { apiErrorResponse } from "../_helpers";
 
 const onboardingSchema = z.object({
   action: z.enum(["save_step", "add_income_source", "load_demo", "reset_empty"]),
@@ -32,17 +34,21 @@ const onboardingSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const body = onboardingSchema.parse(await request.json());
-    if (body.action === "load_demo") {
-      return NextResponse.json(loadDemoScenarioService(), { status: 200 });
-    }
     if (body.action === "reset_empty") {
       return NextResponse.json(resetToEmptyWorkspaceService(), { status: 200 });
+    }
+    const sessionUserId = await requireAuthenticatedUserId();
+    if (body.action === "load_demo") {
+      return NextResponse.json(loadDemoScenarioService(), { status: 200 });
     }
     if (body.action === "add_income_source") {
       if (!body.incomeSource) {
         return NextResponse.json({ error: "Dados da fonte de renda ausentes." }, { status: 400 });
       }
-      return NextResponse.json(createIncomeSourceService(body.incomeSource), { status: 201 });
+      return NextResponse.json(
+        createIncomeSourceService({ ...body.incomeSource, sessionUserId }),
+        { status: 201 },
+      );
     }
     const result = saveOnboardingService({
       householdName: body.householdName,
@@ -51,12 +57,10 @@ export async function POST(request: NextRequest) {
       essentialDataStatus: body.essentialDataStatus,
       desiredStandardMonthlyInput: body.desiredStandardMonthlyInput,
       hasConfirmedNoDebts: body.hasConfirmedNoDebts,
+      sessionUserId,
     });
     return NextResponse.json(result, { status: 200 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Falha no onboarding." },
-      { status: 400 },
-    );
+    return apiErrorResponse(err);
   }
 }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAuthenticatedUserId } from "@/security/session";
 import { addHouseholdMemberService } from "@/services/financial-service";
+import { apiErrorResponse } from "../_helpers";
 
 const addMemberSchema = z.object({
   displayName: z.string().trim().min(1, "Informe o nome do integrante."),
@@ -9,13 +11,11 @@ const addMemberSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const sessionUserId = await requireAuthenticatedUserId();
     const body = addMemberSchema.parse(await request.json());
-    const result = addHouseholdMemberService(body);
+    const result = addHouseholdMemberService({ ...body, sessionUserId });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Falha ao adicionar integrante." },
-      { status: 400 },
-    );
+    return apiErrorResponse(err);
   }
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/domain/categories";
 import type { Category } from "@/domain/types";
+import { assertLocalStoreAllowed } from "./runtime-mode";
 import type { HouseholdDataset } from "./types";
 
 const DATA_DIR = path.resolve(process.cwd(), ".vita-data");
@@ -97,7 +98,39 @@ export function createEmptyDataset(): HouseholdDataset {
     transactions: [],
     reserves: [],
     goals: [],
+    budgets: [],
+    seasonalEvents: [],
+    debts: [],
+    debtPayments: [],
+    assets: [],
+    assetValuations: [],
+    simulationScenarios: [],
+    purchaseEvaluations: [],
+    importBatches: [],
+    monthlyClosures: [],
+    financialSnapshots: [],
+    financialPreferences: [],
     auditLogs: [],
+  };
+}
+
+function normalizeDataset(partial: Partial<HouseholdDataset>): HouseholdDataset {
+  const base = createEmptyDataset();
+  return {
+    ...base,
+    ...partial,
+    budgets: partial.budgets ?? [],
+    seasonalEvents: partial.seasonalEvents ?? [],
+    debts: partial.debts ?? [],
+    debtPayments: partial.debtPayments ?? [],
+    assets: partial.assets ?? [],
+    assetValuations: partial.assetValuations ?? [],
+    simulationScenarios: partial.simulationScenarios ?? [],
+    purchaseEvaluations: partial.purchaseEvaluations ?? [],
+    importBatches: partial.importBatches ?? [],
+    monthlyClosures: partial.monthlyClosures ?? [],
+    financialSnapshots: partial.financialSnapshots ?? [],
+    financialPreferences: partial.financialPreferences ?? [],
   };
 }
 
@@ -110,7 +143,7 @@ function serializeDataset(dataset: HouseholdDataset): string {
 }
 
 function deserializeDataset(raw: string): HouseholdDataset {
-  return JSON.parse(raw, (_key, value) => {
+  const parsed = JSON.parse(raw, (_key, value) => {
     if (
       value &&
       typeof value === "object" &&
@@ -120,10 +153,12 @@ function deserializeDataset(raw: string): HouseholdDataset {
       return BigInt((value as { __vitaBigInt: string }).__vitaBigInt);
     }
     return value;
-  }) as HouseholdDataset;
+  }) as Partial<HouseholdDataset>;
+  return normalizeDataset(parsed);
 }
 
 export function loadLocalDataset(): HouseholdDataset {
+  assertLocalStoreAllowed();
   try {
     if (!fs.existsSync(DATA_FILE)) {
       const fresh = createEmptyDataset();
@@ -132,7 +167,10 @@ export function loadLocalDataset(): HouseholdDataset {
     }
     const raw = fs.readFileSync(DATA_FILE, "utf8");
     return deserializeDataset(raw);
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.name === "PersistenceConfigurationError") {
+      throw err;
+    }
     const fresh = createEmptyDataset();
     saveLocalDataset(fresh);
     return fresh;
@@ -140,6 +178,7 @@ export function loadLocalDataset(): HouseholdDataset {
 }
 
 export function saveLocalDataset(dataset: HouseholdDataset): void {
+  assertLocalStoreAllowed();
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }

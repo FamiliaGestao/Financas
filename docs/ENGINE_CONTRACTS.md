@@ -1,23 +1,20 @@
 # Contratos dos Motores Financeiros — VITA Finance
 
-Todos os motores retornam `EngineResult<T>` com metadados versionados (`engineId`, `version`, `computedAt`, `dataNature`, `coverageRatio`, `assumptions[]`, `limitations[]`, `traceId`).
+Todos os motores retornam `EngineResult<T>` com `meta` (`engineId`, `version`, `computedAt`, `dataNature`, `coverageRatio`, `assumptions[]`, `limitations[]`, `traceId`).
 
-## M01 — Financial Core Engine (`fce-v1.0.0`)
+## Ciclo A
+- **M01 — FCE (`fce-v1.0.0`)**: `buildDoubleEntry`, `buildReversalEntry`, `computeLedgerBalances`, `generateCardInstallments`, `computeCardLimitSummary`, `applyStatementPayment`, `computeThreeFinancialViews`, `expandRecurrencesInWindow`.
 
-- `resolveEventAccountPair(kind, accounts)` & `buildDoubleEntry(input)`: gera lançamentos balanceados (`>= 2` postings, soma = `0n`).
-- `buildReversalEntry(params)`: gera lançamento compensatório imutável e marca original como `reversed`.
-- `computeLedgerBalances(accounts, entries)`: apura saldos por conta e prova fechamento global (`netLedgerCheckCents = 0n`).
-- `generateCardInstallments(input)`: divide valores com centavos residuais na 1ª parcela.
-- `computeCardLimitSummary(params)`: calcula limite utilizado/disponível respeitando `full_on_purchase` sem dupla contagem.
-- `applyStatementPayment(params)`: aplica pagamentos integrais, parciais ou antecipados sem inventar juros.
-- `computeThreeFinancialViews(input)`: apura `V1 Consumo`, `V2 Compromissos` e `V3 Caixa Realizado` com ponte de reconciliação.
-
-## SafeToSpend V2 Inicial (`sts-v1.0.0`)
-
-- `computeSafeToSpend(input)`:
-  - Dois horizontes: `untilNextIncome` (até véspera do próximo recebimento confirmado ou janela conservadora mínima de 15 dias) e `untilEndOfMonth`.
-  - Liquidez operacional sem zerar contas negativas.
-  - Deduz reservas protegidas e metas sem dupla subtração.
-  - Ordenação conservadora no mesmo dia (saídas antes de entradas).
-  - Expõe `cashDeficitRiskCents` e `firstRiskDate` explicitamente quando há risco intramês.
-  - Memória de cálculo auditável (`breakdown[]`).
+## Ciclo B
+- **M02 — BIE (`bie-v1.0.0`)**: `evaluateBudget`, `generateAdaptiveBudgetProposal`.
+- **SafeToSpend V2 (`sts-v2.0.0`)**: `computeSafeToSpend` integrado a `approvedBudgetSlackCents` do BIE e parcelas ativas de `debts`.
+- **M06 — CFFE (`cffe-v1.0.0`)**: `computeCashFlowForecast` para horizontes `7 | 30 | 60 | 90 | 180 | 365` dias e cenários `conservative | realistic | optimistic | custom`.
+- **M07 — DME (`dme-v1.0.0`)**: `evaluateDebts` (diagnóstico, detecção de amortização negativa e contratos incompletos, comparativo `avalanche` vs `snowball`).
+- **M05 — GPE (`gpe-v1.0.0`)**: `evaluateGoals` (conflito de capacidade, viabilidade sem presumir rendimentos futuros).
+- **M11 — CLE (`cle-v1.0.0`)**: `computeCostOfLiving` (mínimo, equilibrado, padrão atual e manutenção de bens/veículos).
+- **M12 — RFPE (`rfpe-v1.0.0`)**: `computeReverseFinancialPlan` (opções ranqueadas por viabilidade e impacto na qualidade de vida).
+- **M13 — WEE (`wee-v1.0.0`)**: `computeWealthEvolution` (patrimônio líquido sem dupla contagem e separação de bens ilíquidos estimados).
+- **Simulador (`sim-v1.0.0`)**: `runWhatIfSimulation` (10 tipos de cenário isolados).
+- **Podemos Comprar (`pe-v1.0.0`)**: `evaluatePurchaseDecision` (5 classificações determinísticas).
+- **Importador CSV (`csv-v1.0.0`)**: `previewCsvImport` (sanitização contra fórmulas, datas BR/ISO, SHA-256, duplicidades e ambiguidades).
+- **Fechamento (`closure-v1.0.0`)**: `buildMonthlyClosureSnapshot`, `reopenMonthlyClosure`.

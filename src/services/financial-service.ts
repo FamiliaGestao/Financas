@@ -27,6 +27,7 @@ import {
 } from "@/engines/fce/ledger";
 import { computeThreeFinancialViews } from "@/engines/fce/reconciliation";
 import { expandRecurrencesInWindow } from "@/engines/fce/recurrence";
+import { evaluateBudget } from "@/engines/bie/budget";
 import { computeSafeToSpend, type AccountWithBalance } from "@/engines/safe-to-spend/safe-to-spend";
 import {
   loadLocalDataset,
@@ -37,19 +38,26 @@ import {
 import type { HouseholdDataset, OnboardingState } from "@/repositories/types";
 import { assertActiveMember, canManageHouseholdRole, canWriteRole, filterAuthorizedRecords, type SecurityContext } from "@/security/auth";
 
-function getTodayIso(): string {
+export function getTodayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function getMonthBounds(dateIso: string): { start: string; end: string } {
+export function getMonthBounds(dateIso: string): { start: string; end: string } {
   const [y, m] = dateIso.split("-").map(Number);
   const lastDay = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
   const ym = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
   return { start: `${ym}-01`, end: `${ym}-${String(lastDay).padStart(2, "0")}` };
 }
 
-function getSecurityContext(dataset: HouseholdDataset): SecurityContext {
-  const member = assertActiveMember(dataset.members, dataset.currentUserId, dataset.householdId);
+export function resolveDatasetSecurityContext(
+  dataset: HouseholdDataset,
+  sessionUserId?: string | null,
+): SecurityContext {
+  const effectiveUserId = sessionUserId === undefined ? dataset.currentUserId : sessionUserId;
+  if (!effectiveUserId) {
+    throw new Error("AUTH_UNAUTHENTICATED: sessão encerrada ou ausente.");
+  }
+  const member = assertActiveMember(dataset.members, effectiveUserId, dataset.householdId);
   return {
     userId: member.userId,
     householdId: dataset.householdId,
@@ -135,11 +143,12 @@ function getOrCreateStatementForDueDate(
   return statement;
 }
 
-export function getSerializedDashboard(todayOverride?: string) {
+export function getSerializedDashboard(todayOverride?: string, sessionUserId?: string | null) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, sessionUserId);
   const today = todayOverride ?? getTodayIso();
   const { start: monthStart, end: monthEnd } = getMonthBounds(today);
+  const [curYear, curMonth] = today.split("-").map(Number);
 
   const visibleAccounts = filterAuthorizedRecords(ctx, dataset.accounts);
   const visibleEntries = filterAuthorizedRecords(ctx, dataset.journalEntries);
@@ -150,12 +159,38 @@ export function getSerializedDashboard(todayOverride?: string) {
   const visibleGoals = filterAuthorizedRecords(ctx, dataset.goals);
   const visibleIncomeSources = filterAuthorizedRecords(ctx, dataset.incomeSources);
   const visibleRecurrences = filterAuthorizedRecords(ctx, dataset.recurrences);
+  const visibleBudgets = filterAuthorizedRecords(ctx, dataset.budgets);
+  const visibleSeasonal = filterAuthorizedRecords(ctx, dataset.seasonalEvents);
+  const visibleDebts = filterAuthorizedRecords(ctx, dataset.debts);
 
   const ledgerBalances = computeLedgerBalances(dataset.ledgerAccounts, visibleEntries);
   const accountsWithBalances: AccountWithBalance[] = visibleAccounts.map((acc) => ({
     ...acc,
     calculatedBalanceCents: ledgerBalances.data.rawAccountSums[acc.ledgerAccountId] ?? 0n,
   }));
+
+  const approvedBudget =
+    visibleBudgets
+      .filter(
+        (b) =>
+          b.status === "approved" &&
+          b.periodType === "monthly" &&
+          b.periodYear === curYear &&
+          b.periodMonth === curMonth,
+      )
+      .sort((a, b) => b.version - a.version)[0] ?? null;
+
+  const budgetEval = evaluateBudget({
+    today,
+    periodStart: monthStart,
+    periodEnd: monthEnd,
+    budget: approvedBudget,
+    categories: dataset.categories,
+    transactions: visibleTransactions,
+    installments: dataset.installments,
+    recurrences: visibleRecurrences,
+    seasonalEvents: visibleSeasonal,
+  });
 
   const sts = computeSafeToSpend({
     today,
@@ -166,6 +201,9 @@ export function getSerializedDashboard(todayOverride?: string) {
     transactions: visibleTransactions,
     incomeSources: visibleIncomeSources,
     recurrences: visibleRecurrences,
+    debts: visibleDebts,
+    safetyMarginCents: approvedBudget?.safetyMarginCents ?? 0n,
+    approvedBudgetSlackCents: budgetEval.data.approvedBudgetSlackCents,
   });
 
   const threeViews = computeThreeFinancialViews({
@@ -382,9 +420,10 @@ export function createAccountService(input: {
   initialBalanceInput?: string;
   overdraftLimitInput?: string;
   visibility?: Visibility;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN: papel viewer não permite criar contas.");
   }
@@ -464,9 +503,13 @@ export function createAccountService(input: {
   return { accountId };
 }
 
-export function reconcileAccountService(input: { accountId: string; bankBalanceInput: string }) {
+export function reconcileAccountService(input: {
+  accountId: string;
+  bankBalanceInput: string;
+  sessionUserId?: string | null;
+}) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN: papel viewer não permite conciliar contas.");
   }
@@ -491,9 +534,10 @@ export function createCreditCardService(input: {
   dueDay: number;
   defaultPaymentAccountId?: string;
   visibility?: Visibility;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN");
   }
@@ -547,9 +591,10 @@ export function recordTransactionService(input: {
   installmentCount?: number;
   visibility?: Visibility;
   notes?: string;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN: papel viewer não permite registrar movimentações.");
   }
@@ -667,9 +712,10 @@ export function payCardStatementService(input: {
   accountId: string;
   amountInput: string;
   paymentDate: string;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN");
   }
@@ -755,9 +801,13 @@ export function payCardStatementService(input: {
   };
 }
 
-export function reverseTransactionService(input: { transactionId: string; reason: string }) {
+export function reverseTransactionService(input: {
+  transactionId: string;
+  reason: string;
+  sessionUserId?: string | null;
+}) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN");
   }
@@ -851,9 +901,10 @@ export function createIncomeSourceService(input: {
   dataStatus: DataStatus;
   accountId?: string;
   visibility?: Visibility;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
   const id = `inc-${crypto.randomUUID()}`;
@@ -882,9 +933,10 @@ export function saveOnboardingService(input: {
   essentialDataStatus?: DataStatus;
   desiredStandardMonthlyInput?: string | null;
   hasConfirmedNoDebts?: boolean;
+  sessionUserId?: string | null;
 }) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
   if (input.householdName && input.householdName.trim()) {
@@ -912,9 +964,13 @@ export function saveOnboardingService(input: {
   return { ok: true };
 }
 
-export function addHouseholdMemberService(input: { displayName: string; role: HouseholdRole }) {
+export function addHouseholdMemberService(input: {
+  displayName: string;
+  role: HouseholdRole;
+  sessionUserId?: string | null;
+}) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canManageHouseholdRole(ctx.role)) {
     throw new Error("AUTH_FORBIDDEN: apenas owner ou partner podem convidar integrantes.");
   }
@@ -933,9 +989,12 @@ export function addHouseholdMemberService(input: { displayName: string; role: Ho
   return { memberId };
 }
 
-export function updatePrivacySettingsService(input: { aiConsentEnabled: boolean }) {
+export function updatePrivacySettingsService(input: {
+  aiConsentEnabled: boolean;
+  sessionUserId?: string | null;
+}) {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
   dataset.aiConsentEnabled = input.aiConsentEnabled;
   dataset.auditLogs.push({
@@ -1032,9 +1091,9 @@ export function resetToEmptyWorkspaceService() {
   return { ok: true };
 }
 
-export function exportAuthorizedDatasetJson(): string {
+export function exportAuthorizedDatasetJson(sessionUserId?: string | null): string {
   const dataset = loadLocalDataset();
-  const ctx = getSecurityContext(dataset);
+  const ctx = resolveDatasetSecurityContext(dataset, sessionUserId);
   const safePayload = {
     exportedAt: new Date().toISOString(),
     householdName: dataset.householdName,

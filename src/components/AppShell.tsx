@@ -8,8 +8,10 @@ import {
   Calendar,
   Compass,
   CreditCard,
+  FileSpreadsheet,
   Home,
   Landmark,
+  LogOut,
   Plus,
   Settings,
   ShieldCheck,
@@ -29,9 +31,11 @@ const SECONDARY_NAV = [
   { href: "/contas", label: "Contas", icon: Landmark },
   { href: "/cartoes", label: "Cartões", icon: CreditCard },
   { href: "/calendario", label: "Calendário", icon: Calendar },
+  { href: "/importacao", label: "Importação CSV", icon: FileSpreadsheet },
   { href: "/familia", label: "Família", icon: Users },
   { href: "/onboarding", label: "Diagnóstico", icon: Compass },
   { href: "/configuracoes", label: "Privacidade e Ajustes", icon: Settings },
+  { href: "/login", label: "Sessão e Acesso", icon: LogOut },
 ];
 
 export function AppShell({

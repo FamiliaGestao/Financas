@@ -1,0 +1,88 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { loadLocalDataset } from "@/repositories/local-store";
+import { resolvePersistenceMode } from "@/repositories/runtime-mode";
+import { LOCAL_SESSION_COOKIE, LOGGED_OUT_SENTINEL, resolveRequestSession } from "@/security/session";
+
+const loginSchema = z.object({
+  userId: z.string().min(1),
+});
+
+export async function GET() {
+  try {
+    const session = await resolveRequestSession();
+    const dataset = session.mode === "local" ? loadLocalDataset() : null;
+    const member =
+      session.userId && dataset
+        ? dataset.members.find((m) => m.userId === session.userId) ?? null
+        : null;
+
+    return NextResponse.json(
+      {
+        authenticated: session.authenticated,
+        userId: session.userId,
+        mode: session.mode,
+        member,
+        availableMembers: dataset ? dataset.members : [],
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Erro ao consultar sessão." },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const mode = resolvePersistenceMode();
+    if (mode === "supabase") {
+      return NextResponse.json(
+        { error: "Utilize o fluxo OAuth/Auth do Supabase em ambiente remoto." },
+        { status: 400 },
+      );
+    }
+
+    const body = loginSchema.parse(await request.json());
+    const dataset = loadLocalDataset();
+    const member = dataset.members.find((m) => m.userId === body.userId);
+    if (!member) {
+      return NextResponse.json({ error: "Integrante não encontrado nesta família." }, { status: 404 });
+    }
+    if (member.status === "revoked") {
+      return NextResponse.json(
+        { error: "AUTH_REVOKED: acesso deste integrante foi revogado." },
+        { status: 403 },
+      );
+    }
+
+    const res = NextResponse.json({ ok: true, userId: member.userId, role: member.role });
+    res.cookies.set(LOCAL_SESSION_COOKIE, member.userId, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+    return res;
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Falha na autenticação." },
+      { status: 400 },
+    );
+  }
+}
+
+export async function DELETE() {
+  const mode = resolvePersistenceMode();
+  if (mode === "supabase") {
+    return NextResponse.json({ ok: true });
+  }
+  const res = NextResponse.json({ ok: true, authenticated: false });
+  res.cookies.set(LOCAL_SESSION_COOKIE, LOGGED_OUT_SENTINEL, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+  });
+  return res;
+}

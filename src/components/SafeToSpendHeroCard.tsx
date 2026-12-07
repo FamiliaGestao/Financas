@@ -41,7 +41,11 @@ export function SafeToSpendHeroCard({
             <DataNatureBadge nature={safeToSpend.meta.dataNature} />
             {safeToSpend.status === "preliminary" ? (
               <span className="rounded-full bg-[var(--vita-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--vita-text-secondary)]">
-                Preliminar (Ciclo A)
+                Preliminar (sem orçamento aprovado)
+              </span>
+            ) : safeToSpend.status === "regular" ? (
+              <span className="rounded-full bg-[var(--vita-positive)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--vita-positive-text)]">
+                Integrado ao orçamento
               </span>
             ) : null}
           </div>

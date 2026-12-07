@@ -319,6 +319,41 @@ describe("SafeToSpend V2 Initial Engine", () => {
     expect(res.data.untilEndOfMonth.safeToSpendCents).toBe(120000n);
   });
 
+  it("subtracts active debt installments inside SafeToSpend v2 horizon", () => {
+    const res = computeSafeToSpend({
+      today: "2026-12-07",
+      accounts: [makeAccount("a1", "Corrente", 300000n)],
+      reserves: [],
+      goals: [],
+      statements: [],
+      transactions: [],
+      incomeSources: [],
+      recurrences: [],
+      debts: [
+        {
+          id: "d1",
+          householdId: H,
+          creditor: "Empréstimo",
+          debtType: "loan",
+          originalAmountCents: 500000n,
+          currentBalanceCents: 200000n,
+          monthlyInterestRateBps: 200,
+          annualCetBps: null,
+          totalInstallments: 10,
+          remainingInstallments: 4,
+          installmentAmountCents: 50000n,
+          dueDay: 15,
+          informedPayoffCents: null,
+          status: "active",
+          dataStatus: "confirmed",
+          visibility: "shared",
+          ownerUserId: U,
+        },
+      ],
+    });
+    expect(res.data.untilEndOfMonth.safeToSpendCents).toBe(250000n);
+  });
+
   it("meets performance SLA: p95 under 50ms on representative household dataset", () => {
     const accounts = [makeAccount("a1", "Principal", 450000n)];
     const transactions: FinancialTransaction[] = Array.from({ length: 200 }, (_, i) => ({

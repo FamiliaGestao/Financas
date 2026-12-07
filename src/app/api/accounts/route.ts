@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { requireAuthenticatedUserId } from "@/security/session";
 import { createAccountService, reconcileAccountService } from "@/services/financial-service";
+import { apiErrorResponse } from "../_helpers";
 
 const createAccountSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da conta."),
@@ -17,26 +19,22 @@ const reconcileSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const sessionUserId = await requireAuthenticatedUserId();
     const body = createAccountSchema.parse(await request.json());
-    const result = createAccountService(body);
+    const result = createAccountService({ ...body, sessionUserId });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Falha ao criar conta." },
-      { status: 400 },
-    );
+    return apiErrorResponse(err);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
+    const sessionUserId = await requireAuthenticatedUserId();
     const body = reconcileSchema.parse(await request.json());
-    const result = reconcileAccountService(body);
+    const result = reconcileAccountService({ ...body, sessionUserId });
     return NextResponse.json(result, { status: 200 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Falha ao conciliar conta." },
-      { status: 400 },
-    );
+    return apiErrorResponse(err);
   }
 }
