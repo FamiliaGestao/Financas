@@ -1,0 +1,23 @@
+# Estado Atual do Projeto — VITA Finance
+
+- **Ciclo atual**: Ciclo A — VITA CORE (Homologado localmente).
+- **Workspace local**: `C:\Dev\VitaFinance` (repositório Git local inicializado em `main`).
+- **Serviços externos (Seção 53)**:
+  - **GitHub remoto**: Não criado/vinculado nesta etapa (aguardando criação/autorização do repositório privado exclusivo).
+  - **Supabase remoto**: Não criado nesta etapa (sessão MCP autenticada na organização corporativa `G10 - Operações` com 1 projeto existente; mantido estritamente local para não misturar projetos nem provisionar sem autorização).
+  - **Vercel remoto**: Não criado nesta etapa (conta Hobby com 0 projetos; aguardando autorização após homologação local).
+- **Resultados Reais Verificados (Ciclo A)**:
+  - `npm run typecheck`: aprovado (0 erros).
+  - `npm run lint`: aprovado (0 erros, 0 warnings).
+  - `npm run test:coverage`: 6 arquivos, 27/27 testes aprovados — `95.81%` statements, `98.52%` functions, `97.68%` lines em `src/domain` e `src/engines`.
+  - `npm run test:sql` (`@electric-sql/pglite` PostgreSQL 17): 5/5 testes aprovados cobrindo triggers deferíveis de balanço do ledger, imutabilidade, FKs compostas cross-tenant, alocação concorrente de reservas (Caso F) e matriz completa de RLS (Caso I, `owner`, `partner`, `member`, `viewer`, `revoked`, `other_household`, `anon` e `v_account_balances`).
+  - `npm run build`: build de produção Next.js 16.5.1 (Turbopack) aprovado.
+  - `npm run test:e2e`: 2/2 fluxos E2E aprovados (`desktop-1440x900` e `mobile-390x844`) com zero overflow horizontal, zero erros de console e zero violações críticas/sérias no `axe-core`.
+- **Decisões arquiteturais aplicadas**:
+  - Precisão monetária exclusiva em centavos inteiros (`bigint`/`BIGINT`).
+  - Política de cartão `full_on_purchase` evitando dupla contagem de parcelas futuras no limite utilizado.
+  - Tokens de texto acessíveis (`--vita-*-text`) garantindo contraste WCAG AA >= 6.1:1 sobre superfícies e tints.
+  - Estado inicial local 100% vazio (`isDemoData: false`), com cenário de demonstração estritamente opt-in e isolado.
+- **Pendências / Próxima Ação**:
+  - Confirmar conta/organização alvo para repositório GitHub privado, projeto Supabase exclusivo (aplicando `supabase/migrations/20261207000001_vita_core_schema.sql`) e projeto Vercel.
+  - Iniciar o Ciclo B (VITA PLANNING): Orçamentos por envelopes, Cash Flow Forecast Engine (7–365d), Dívidas, Metas completas, Simulador "E se?", Avaliação determinística de compras, CLE, RFPE, WEE, Fechamento mensal e Importação CSV inicial.

@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { recordTransactionService, reverseTransactionService } from "@/services/financial-service";
+
+const createTxSchema = z.object({
+  idempotencyKey: z.string().optional(),
+  kind: z.enum([
+    "opening_balance",
+    "income",
+    "expense",
+    "transfer",
+    "card_purchase",
+    "card_payment",
+    "refund",
+    "chargeback",
+    "cancellation",
+    "fee_or_interest",
+    "reserve_contribution",
+    "reserve_withdrawal",
+    "debt_principal",
+    "adjustment",
+  ]),
+  status: z.enum(["posted", "planned"]).optional(),
+  description: z.string().trim().min(1, "Informe a descrição."),
+  amountInput: z.string().min(1, "Informe o valor."),
+  purchaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  paymentMethod: z.enum(["pix", "debit", "credit_card", "cash", "boleto", "transfer", "other"]).optional(),
+  accountId: z.string().optional(),
+  destinationAccountId: z.string().optional(),
+  creditCardId: z.string().optional(),
+  categoryId: z.string().optional(),
+  installmentCount: z.number().int().min(1).max(120).optional(),
+  visibility: z.enum(["shared", "private"]).optional(),
+  notes: z.string().optional(),
+});
+
+const reverseTxSchema = z.object({
+  transactionId: z.string().min(1),
+  reason: z.string().trim().min(1, "Informe o motivo do estorno."),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = createTxSchema.parse(await request.json());
+    const result = recordTransactionService(body);
+    return NextResponse.json(result, { status: 201 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Falha ao registrar movimentação." },
+      { status: 400 },
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = reverseTxSchema.parse(await request.json());
+    const result = reverseTransactionService(body);
+    return NextResponse.json(result, { status: 200 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Falha ao estornar movimentação." },
+      { status: 400 },
+    );
+  }
+}

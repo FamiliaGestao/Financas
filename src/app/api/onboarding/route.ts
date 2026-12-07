@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  createIncomeSourceService,
+  loadDemoScenarioService,
+  resetToEmptyWorkspaceService,
+  saveOnboardingService,
+} from "@/services/financial-service";
+
+const onboardingSchema = z.object({
+  action: z.enum(["save_step", "add_income_source", "load_demo", "reset_empty"]),
+  householdName: z.string().optional(),
+  stage: z.enum(["started", "income", "accounts", "expenses", "completed"]).optional(),
+  essentialMonthlyEstimateInput: z.string().nullable().optional(),
+  essentialDataStatus: z.enum(["confirmed", "estimated", "unknown", "not_applicable"]).optional(),
+  desiredStandardMonthlyInput: z.string().nullable().optional(),
+  hasConfirmedNoDebts: z.boolean().optional(),
+  incomeSource: z
+    .object({
+      name: z.string().trim().min(1),
+      classification: z.enum(["fixed", "variable", "extraordinary"]),
+      predictability: z.enum(["high", "medium", "low"]),
+      expectedDay: z.number().int().min(1).max(31).nullable(),
+      defaultAmountInput: z.string().optional(),
+      dataStatus: z.enum(["confirmed", "estimated", "unknown", "not_applicable"]),
+      accountId: z.string().optional(),
+      visibility: z.enum(["shared", "private"]).optional(),
+    })
+    .optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = onboardingSchema.parse(await request.json());
+    if (body.action === "load_demo") {
+      return NextResponse.json(loadDemoScenarioService(), { status: 200 });
+    }
+    if (body.action === "reset_empty") {
+      return NextResponse.json(resetToEmptyWorkspaceService(), { status: 200 });
+    }
+    if (body.action === "add_income_source") {
+      if (!body.incomeSource) {
+        return NextResponse.json({ error: "Dados da fonte de renda ausentes." }, { status: 400 });
+      }
+      return NextResponse.json(createIncomeSourceService(body.incomeSource), { status: 201 });
+    }
+    const result = saveOnboardingService({
+      householdName: body.householdName,
+      stage: body.stage ?? "started",
+      essentialMonthlyEstimateInput: body.essentialMonthlyEstimateInput,
+      essentialDataStatus: body.essentialDataStatus,
+      desiredStandardMonthlyInput: body.desiredStandardMonthlyInput,
+      hasConfirmedNoDebts: body.hasConfirmedNoDebts,
+    });
+    return NextResponse.json(result, { status: 200 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Falha no onboarding." },
+      { status: 400 },
+    );
+  }
+}

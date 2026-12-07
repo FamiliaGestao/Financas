@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Environment & Secrets (NEVER commit real values)
+.env
+.env.*
+!.env.example
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+.vita-data/
+
+# Financial exports & user imports (NEVER commit financial data)
+*.csv
+*.ofx
+*.xlsx
+*.sql.bak
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
