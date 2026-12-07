@@ -21,6 +21,7 @@ test-results/
 .vita-data/
 .vita-test-e2e-data/
 supabase/.temp/
+.vercel
 
 # Financial exports & user imports (NEVER commit financial data)
 *.csv
@@ -34,3 +35,4 @@ Thumbs.db
 *.log
 npm-debug.log*
 *.tsbuildinfo
+.env*
