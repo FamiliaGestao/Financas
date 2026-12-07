@@ -17,6 +17,7 @@ export interface RuntimeEnvLike {
   VERCEL?: string;
   VITA_ENV?: string;
   VITA_REQUIRE_REMOTE_DB?: string;
+  VITA_DISABLE_LOCAL_DEV_AUTH?: string;
 }
 
 export function isRemoteSupabaseConfigured(env: RuntimeEnvLike = process.env): boolean {
@@ -66,6 +67,27 @@ export function assertLocalStoreAllowed(env: RuntimeEnvLike = process.env): void
     throw new PersistenceConfigurationError(
       "LOCAL_STORE_FORBIDDEN_IN_REMOTE_MODE",
       "LocalStore não pode ser utilizado quando o modo remoto Supabase está ativo.",
+    );
+  }
+}
+
+/**
+ * Troca simulada de integrante / impersonação em modo local é permitida apenas
+ * fora de produção/remoto e quando não desabilitada explicitamente.
+ */
+export function isLocalDevAuthAllowed(env: RuntimeEnvLike = process.env): boolean {
+  return (
+    !isRemoteSupabaseConfigured(env) &&
+    !isRemoteRuntimeEnvironment(env) &&
+    env.VITA_DISABLE_LOCAL_DEV_AUTH !== "true"
+  );
+}
+
+export function assertLocalDevAuthAllowed(env: RuntimeEnvLike = process.env): void {
+  if (!isLocalDevAuthAllowed(env)) {
+    throw new PersistenceConfigurationError(
+      "LOCAL_DEV_AUTH_FORBIDDEN",
+      "Autenticação simulada ou troca livre de integrantes é proibida em ambiente remoto/produção.",
     );
   }
 }

@@ -5,19 +5,14 @@
 3. **Imutabilidade**: Lançamentos efetivados nunca são editados ou apagados; correções geram lançamento de reversão referenciando o evento original com motivo e auditoria.
 4. **Transferências Neutras**: Transferências entre contas próprias não geram receita nem despesa e mantêm o saldo consolidado inalterado.
 5. **Saldos Iniciais**: Saldos iniciais têm contrapartida em `EQUITY_OPENING` e não entram como receita.
-6. **Cartões e Faturas**:
-   - Parcelamentos distribuem centavos residuais na 1ª parcela por padrão (`R$ 100,00 / 3 = R$ 33,34 + R$ 33,33 + R$ 33,33`).
-   - Política padrão `full_on_purchase`: passivo integral reconhecido no ledger na data da compra; parcelas futuras não são somadas novamente ao limite utilizado.
-   - Pagamentos de fatura reduzem `LIABILITY_CARD` e `ASSET_LIQUID` sem gerar nova despesa de consumo; pagamentos parciais preservam o saldo restante sem inventar juros.
+6. **Cartões e Faturas**: Parcelamentos distribuem centavos residuais na 1ª parcela por padrão; política padrão `full_on_purchase`; pagamentos de fatura reduzem `LIABILITY_CARD` e `ASSET_LIQUID` sem gerar nova despesa de consumo.
 7. **Estornos e Reembolsos**: Reduzem despesa/passivo com vínculo ao evento original, sem inflar receita recorrente.
-8. **Orçamentos e Provisões Sazonais (Ciclo B)**:
-   - Propostas adaptativas e sugestões de rebalanceamento nunca são aplicadas automaticamente.
-   - Provisões sazonais não são confundidas com despesas efetivamente pagas.
-   - SafeToSpend V2 (`sts-v2.0.0`) é limitado simultaneamente pela folga de caixa e pela folga orçamentária aprovada: `max(0, min(folga_caixa, folga_orcamento))`.
-9. **Dívidas, Metas, Patrimônio e Fechamento (Ciclo B)**:
-   - Principal amortizado de dívida entra em `LIABILITY_DEBT` sem ser confundido com despesa de consumo; juros/encargos entram separadamente.
-   - Não inventar taxas, descontos de quitação nem rendimentos futuros de investimentos em metas.
-   - Reservas protegidas já vinculadas a contas não são duplicadas no patrimônio líquido; avaliações estimadas de bens não representam liquidez disponível.
-   - Simulações "E se?" são isoladas e imutáveis frente ao ledger real.
-   - Fechamento mensal nunca é marcado como `is_reconciled = true` quando `reconciliation_diff_cents <> 0`.
-10. **Importação CSV**: Idempotência por hash SHA-256 do arquivo e chave por linha; registros ambíguos nunca são importados automaticamente.
+8. **Orçamentos e SafeToSpend V2 (Ciclo B)**: Sugestões nunca são aplicadas automaticamente; `SafeToSpend V2 = max(0, min(folga_caixa, folga_orcamento))`.
+9. **Dívidas, Metas, Patrimônio e Fechamento (Ciclo B)**: Principal amortizado entra em `LIABILITY_DEBT`; metas não inventam rendimentos futuros; fechamento conciliado exige `reconciliation_diff_cents = 0`.
+10. **Importação CSV**: Idempotência por hash SHA-256 do arquivo e chave por linha; ambiguidades nunca são importadas automaticamente.
+11. **Qualidade de Dados & Maturidade (Ciclo C)**: Mês sem movimentações sem conciliação/fechamento nunca é tratado como gasto zero; mês parcial nunca é tratado como economia comprovada (`C02`); sazonalidade anual estatística exige `>= 24` meses completos (`C16`).
+12. **Sobreposição e Anualização de Economia (Ciclo C)**: Oportunidades no mesmo grupo/transações são consolidadas sem dupla contagem (`C05`); economias pontuais não são multiplicadas por 12.
+13. **Verificação de Economia (Ciclo C)**: Aceitar recomendação ou concluir missão não comprova economia (`C06`, `C14`); a validação exige comparação de período completo e verificação de compensação em outras categorias.
+14. **Saúde Financeira — FHS (`fhe-v1.0.0`)**: Pesos fixos `25/20/20/15/10/10`, cobertura `< 50%` mantém FHS indisponível (`C08`), risco de caixa/obrigação vencida trava em `59`, dívida `>= 40%`/rotativo trava em `55` (`C09`), transferências internas não inflam poupança (`C10`) e versões metodológicas diferentes preservam o histórico (`C18`).
+15. **Metas Concorrentes & Rejeições (Ciclo C)**: A mesma economia potencial não é alocada integralmente a múltiplas metas (`C13`); recomendações rejeitadas permanecem suprimidas até alteração relevante dos dados (`C11`).
+16. **Backtesting & Privacidade Indireta (Ciclo C)**: Walk-forward nunca utiliza dados futuros (`C15`) e trata denominadores próximos de zero; inteligência compartilhada jamais lê registros `private` (`C12`, `C20`).

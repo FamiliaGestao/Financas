@@ -137,6 +137,78 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
         {/* Indicador Principal: SafeToSpend */}
         <SafeToSpendHeroCard safeToSpend={data.safeToSpend} />
 
+        {/* Pulso de Inteligência (Ciclo C — progressivo, sem ofuscar o SafeToSpend) */}
+        <section
+          aria-label="Resumo de Inteligência Financeira"
+          className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-display text-sm font-bold">
+                Pulso VITA Intelligence
+              </span>
+              <span className="rounded-lg bg-[var(--vita-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--vita-projection-text)]">
+                FHS:{" "}
+                {data.intelligenceHighlight.fhsScore !== null
+                  ? `${data.intelligenceHighlight.fhsScore}/100`
+                  : "Indisponível"}{" "}
+                ({data.intelligenceHighlight.fhsCoveragePercent}% cobertura)
+              </span>
+              <span className="rounded-lg bg-[var(--vita-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--vita-text-secondary)]">
+                {data.intelligenceHighlight.stabilizationStageTitle}
+              </span>
+            </div>
+            <Link
+              href="/inteligencia"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vita-brand)] hover:underline"
+            >
+              <span>Abrir Central de Inteligência</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {data.intelligenceHighlight.smartEmptyStateMessage ? (
+            <p className="text-xs text-[var(--vita-text-secondary)]">
+              {data.intelligenceHighlight.smartEmptyStateMessage}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3 text-xs">
+              <div className="rounded-2xl bg-[var(--vita-canvas)] p-3 border border-[var(--vita-border)]">
+                <p className="font-semibold text-[var(--vita-text-secondary)]">
+                  Economia potencial consolidada
+                </p>
+                <p className="mt-0.5 font-display text-base font-bold text-[var(--vita-positive-text)] tabular-nums">
+                  {formatCentsStrBrl(data.intelligenceHighlight.consolidatedMonthlyPotentialCents)}/mês
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[var(--vita-canvas)] p-3 border border-[var(--vita-border)]">
+                <p className="font-semibold text-[var(--vita-text-secondary)]">
+                  {data.intelligenceHighlight.priorityMission
+                    ? "Missão prioritária ativa"
+                    : "Oportunidade prioritária"}
+                </p>
+                <p className="mt-0.5 font-semibold truncate">
+                  {data.intelligenceHighlight.priorityMission?.title ??
+                    data.intelligenceHighlight.priorityOpportunityTitle ??
+                    "Base estável sem cortes sugeridos"}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[var(--vita-canvas)] p-3 border border-[var(--vita-border)]">
+                <p className="font-semibold text-[var(--vita-text-secondary)]">Alerta / Segurança</p>
+                <p
+                  className={`mt-0.5 font-medium ${
+                    data.intelligenceHighlight.riskAlert
+                      ? "text-[var(--vita-risk-text)]"
+                      : "text-[var(--vita-positive-text)]"
+                  }`}
+                >
+                  {data.intelligenceHighlight.riskAlert ?? "Sem travas de risco críticas ativas."}
+                </p>
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* Resumo Operacional (Contas, Cartões, Próximos Vencimentos) */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Contas */}

@@ -28,6 +28,7 @@ import {
 import { computeThreeFinancialViews } from "@/engines/fce/reconciliation";
 import { expandRecurrencesInWindow } from "@/engines/fce/recurrence";
 import { evaluateBudget } from "@/engines/bie/budget";
+import { suggestAdaptiveCategory } from "@/engines/fie/intelligence";
 import { computeSafeToSpend, type AccountWithBalance } from "@/engines/safe-to-spend/safe-to-spend";
 import {
   loadLocalDataset,
@@ -36,35 +37,11 @@ import {
   LOCAL_PARTNER_ID,
 } from "@/repositories/local-store";
 import type { HouseholdDataset, OnboardingState } from "@/repositories/types";
-import { assertActiveMember, canManageHouseholdRole, canWriteRole, filterAuthorizedRecords, type SecurityContext } from "@/security/auth";
+import { canManageHouseholdRole, canWriteRole, filterAuthorizedRecords } from "@/security/auth";
+import { getDashboardIntelligenceHighlight } from "./intelligence-service";
+import { getMonthBounds, getTodayIso, resolveDatasetSecurityContext } from "./service-context";
 
-export function getTodayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export function getMonthBounds(dateIso: string): { start: string; end: string } {
-  const [y, m] = dateIso.split("-").map(Number);
-  const lastDay = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
-  const ym = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
-  return { start: `${ym}-01`, end: `${ym}-${String(lastDay).padStart(2, "0")}` };
-}
-
-export function resolveDatasetSecurityContext(
-  dataset: HouseholdDataset,
-  sessionUserId?: string | null,
-): SecurityContext {
-  const effectiveUserId = sessionUserId === undefined ? dataset.currentUserId : sessionUserId;
-  if (!effectiveUserId) {
-    throw new Error("AUTH_UNAUTHENTICATED: sessão encerrada ou ausente.");
-  }
-  const member = assertActiveMember(dataset.members, effectiveUserId, dataset.householdId);
-  return {
-    userId: member.userId,
-    householdId: dataset.householdId,
-    role: member.role,
-    aiConsentEnabled: dataset.aiConsentEnabled,
-  };
-}
+export { getMonthBounds, getTodayIso, resolveDatasetSecurityContext };
 
 function getOrCreateStatement(
   dataset: HouseholdDataset,
@@ -411,6 +388,7 @@ export function getSerializedDashboard(todayOverride?: string, sessionUserId?: s
       },
     },
     ledgerIntegrityCheckCents: centsToJsonString(ledgerBalances.data.netLedgerCheckCents),
+    intelligenceHighlight: getDashboardIntelligenceHighlight(dataset, ctx, today),
   };
 }
 
@@ -1115,12 +1093,39 @@ export function exportAuthorizedDatasetJson(sessionUserId?: string | null): stri
   return JSON.stringify(safePayload, null, 2);
 }
 
-export function suggestCategoryForDescription(description: string): string | null {
+export function suggestCategoryForDescription(
+  description: string,
+  sessionUserId?: string | null,
+): string | null {
   const normalized = description.trim().toLowerCase();
   if (!normalized) return null;
 
   const dataset = loadLocalDataset();
-  const match = dataset.transactions.find(
+  let authorizedTxs = dataset.transactions;
+  let authorizedMappings = dataset.merchantCategoryMappings;
+  if (sessionUserId) {
+    try {
+      const ctx = resolveDatasetSecurityContext(dataset, sessionUserId);
+      authorizedTxs = filterAuthorizedRecords(ctx, dataset.transactions);
+      authorizedMappings = filterAuthorizedRecords(ctx, dataset.merchantCategoryMappings);
+    } catch {
+      authorizedTxs = dataset.transactions.filter((t) => t.visibility === "shared");
+      authorizedMappings = dataset.merchantCategoryMappings.filter((m) => m.visibility === "shared");
+    }
+  } else {
+    authorizedTxs = dataset.transactions.filter((t) => t.visibility === "shared");
+    authorizedMappings = dataset.merchantCategoryMappings.filter((m) => m.visibility === "shared");
+  }
+
+  const adaptive = suggestAdaptiveCategory({
+    description,
+    categories: dataset.categories,
+    mappings: authorizedMappings,
+    history: authorizedTxs,
+  });
+  if (adaptive.categoryId) return adaptive.categoryId;
+
+  const match = authorizedTxs.find(
     (t) => t.categoryId && t.description.toLowerCase().includes(normalized),
   );
   if (match?.categoryId) return match.categoryId;

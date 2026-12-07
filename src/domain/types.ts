@@ -483,6 +483,9 @@ export interface FinancialSnapshot {
   periodMonth: number;
   engineVersion: string;
   plannedVsRealized: Record<string, string>;
+  dataQualitySummary?: Record<string, unknown> | null;
+  maturityLevels?: Record<string, number> | null;
+  fhsVersion?: string | null;
   visibility: Visibility;
   ownerUserId: string;
 }
@@ -493,7 +496,496 @@ export interface FinancialPreference {
   preferenceKey: string;
   preferenceValue: string;
   source: "explicit" | "category_correction" | "feedback";
+  scopeType?: "household" | "user";
+  confidenceStatus?: "explicit" | "inferred" | "hypothesis" | "proven";
+  isInferred?: boolean;
+  isProtectedOverride?: boolean;
+  correctedBy?: string | null;
+  evidence?: string[];
   visibility: Visibility;
   ownerUserId: string;
   updatedAt: string;
+}
+
+// =============================================================================
+// Ciclo C — VITA INTELLIGENCE Types
+// =============================================================================
+
+export type MaturityLevel = 1 | 2 | 3 | 4;
+
+export type AnalyticalCapabilityId =
+  | "recurrence_detection"
+  | "anomaly_detection"
+  | "cost_creep"
+  | "annual_seasonality"
+  | "forecasting"
+  | "strategic_optimization";
+
+export interface CapabilityMaturity {
+  capability: AnalyticalCapabilityId;
+  label: string;
+  level: MaturityLevel;
+  levelLabel:
+    | "Nível 1 — Conhecimento inicial"
+    | "Nível 2 — Reconhecimento comportamental"
+    | "Nível 3 — Inteligência preditiva"
+    | "Nível 4 — Inteligência estratégica";
+  evidenceCount: number;
+  fullMonthsAvailable: number;
+  readyForInference: boolean;
+  reason: string;
+}
+
+export type ObservationNature =
+  | "confirmed_zero_spend"
+  | "missing_info"
+  | "unrecorded_period"
+  | "estimated"
+  | "reconciled";
+
+export interface MonthlyCoverageSummary {
+  yearMonth: string; // YYYY-MM
+  observationCount: number;
+  isCompleteMonth: boolean;
+  isPartialMonth: boolean;
+  observationNature: ObservationNature;
+  totalExpenseCents: Cents;
+  totalIncomeCents: Cents;
+}
+
+export interface DataQualityReport {
+  periodStart: string;
+  periodEnd: string;
+  observationCount: number;
+  activeAccountsCount: number;
+  reconciledAccountsCount: number;
+  completenessRatio: number; // 0..1
+  recencyScore: number; // 0..1
+  reconciliationRatio: number; // 0..1
+  categorizedRatio: number; // 0..1
+  estimatedRatio: number; // 0..1
+  coverageRatio: number; // 0..1
+  grade: "high" | "medium" | "low" | "insufficient";
+  duplicateCandidateCount: number;
+  uncategorizedCount: number;
+  unknownStatusCount: number;
+  validFullMonths: string[];
+  partialMonths: string[];
+  unrecordedMonths: string[];
+  monthlyCoverage: MonthlyCoverageSummary[];
+  criticalGaps: string[];
+  limitations: string[];
+  maturityByCapability: CapabilityMaturity[];
+}
+
+export type IntelligencePatternType =
+  | "recurring_expense"
+  | "recurring_income"
+  | "frequent_merchant"
+  | "weekend_bias"
+  | "post_salary_surge"
+  | "category_concentration"
+  | "credit_dependency"
+  | "cost_creep"
+  | "lifestyle_inflation"
+  | "anomaly";
+
+export interface FinancialPattern {
+  id: string;
+  householdId: string;
+  patternType: IntelligencePatternType;
+  normalizedMerchant: string | null;
+  categoryId: string | null;
+  frequency: "weekly" | "biweekly" | "monthly" | "quarterly" | "annual" | null;
+  averageCents: Cents;
+  confirmationStatus: "detected" | "confirmed" | "rejected";
+  engineVersion: string;
+  idempotencyKey: string;
+  summary: string;
+  evidence: string[];
+  visibility: Visibility;
+  ownerUserId: string;
+}
+
+export interface MerchantCategoryMapping {
+  id: string;
+  householdId: string;
+  normalizedMerchant: string;
+  categoryId: string;
+  source: "explicit" | "history" | "correction";
+  confidenceScore: number; // 0..1
+  correctionCount: number;
+  visibility: Visibility;
+  ownerUserId: string;
+  updatedAt: string;
+}
+
+export interface DetectedRecurrence {
+  id: string;
+  idempotencyKey: string;
+  normalizedMerchant: string;
+  description: string;
+  kind: "income" | "expense";
+  categoryId: string | null;
+  paymentMethod: PaymentMethod;
+  frequency: "weekly" | "biweekly" | "monthly" | "quarterly" | "annual";
+  averageCents: Cents;
+  occurrenceCount: number;
+  lastDate: string;
+  confirmationStatus: "detected" | "confirmed" | "rejected";
+  autoConfirmed: false;
+  evidence: string[];
+  disclaimer: string;
+}
+
+export interface AnomalyFinding {
+  id: string;
+  transactionId: string;
+  normalizedMerchant: string;
+  categoryId: string | null;
+  amountCents: Cents;
+  baselineMedianCents: Cents;
+  madCents: Cents;
+  absoluteDeltaCents: Cents;
+  percentageDelta: number;
+  method: "median_mad" | "mad_zero_rule" | "simple_low_sample_rule";
+  sampleSize: number;
+  date: string;
+  explanation: string;
+  disclaimer: string;
+}
+
+export interface CostCreepFinding {
+  id: string;
+  normalizedMerchant: string;
+  categoryId: string | null;
+  previousAverageCents: Cents;
+  recentAverageCents: Cents;
+  deltaCents: Cents;
+  percentageIncrease: number;
+  changeKind: "total_value_increase" | "frequency_increase" | "pattern_change";
+  periodLabel: string;
+  evidence: string[];
+  disclaimer: string;
+}
+
+export interface LifestyleInflationFinding {
+  detected: boolean;
+  monthsAnalyzed: number;
+  incomeGrowthPercent: number | null;
+  recurringExpenseGrowthPercent: number | null;
+  essentialExpenseGrowthPercent: number | null;
+  flexibleExpenseGrowthPercent: number | null;
+  summary: string;
+  evidence: string[];
+  caveat: string;
+}
+
+export type SavingsOpportunityStatus =
+  | "open"
+  | "accepted"
+  | "rejected"
+  | "snoozed"
+  | "verified"
+  | "expired";
+
+export interface SavingsOpportunity {
+  id: string;
+  householdId: string;
+  ruleId: string;
+  engineVersion: string;
+  categoryId: string | null;
+  overlapGroupId: string;
+  coveredTransactionIds: string[];
+  title: string;
+  periodStart: string;
+  periodEnd: string;
+  historicalCents: Cents;
+  referenceCents: Cents;
+  monthlyPotentialCents: Cents;
+  annualPotentialCents: Cents;
+  isRecurring: boolean;
+  executionCostCents: Cents;
+  confidence: "high" | "medium" | "low" | "insufficient";
+  difficulty: "low" | "medium" | "high";
+  qolImpact: "minimal" | "moderate" | "noticeable";
+  suggestedAction: string;
+  assumptions: string[];
+  risks: string[];
+  evidence: string[];
+  validUntil: string;
+  status: SavingsOpportunityStatus;
+  idempotencyKey: string;
+  respectsProtectedCategory: boolean;
+  visibility: Visibility;
+  ownerUserId: string;
+}
+
+export type SavingsClassification =
+  | "potential"
+  | "accepted"
+  | "planned"
+  | "observed"
+  | "validated_recurring"
+  | "unproven";
+
+export interface SavingsVerificationResult {
+  id: string;
+  householdId: string;
+  opportunityId: string | null;
+  missionId: string | null;
+  classification: SavingsClassification;
+  potentialCents: Cents;
+  observedCents: Cents;
+  differenceCents: Cents;
+  compensatedByOtherCategories: boolean;
+  compensationDeltaCents: Cents;
+  periodStart: string;
+  periodEnd: string;
+  coverageRatio: number;
+  externalFactors: string[];
+  summary: string;
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+}
+
+export type StabilizationStageId =
+  | "conhecimento"
+  | "equilibrio"
+  | "seguranca"
+  | "crescimento"
+  | "prosperidade_sustentavel";
+
+export interface FhsDimensionResult {
+  key:
+    | "equilibrio_financeiro"
+    | "comprometimento_dividas"
+    | "reserva_financeira"
+    | "controle_orcamentario"
+    | "capacidade_economia"
+    | "evolucao_objetivos";
+  label: string;
+  weightPercent: number;
+  availability: "known" | "unknown" | "not_applicable";
+  rawScore: number | null; // 0..100
+  weightedContribution: number | null;
+  evidence: string;
+  limitation?: string | null;
+}
+
+export interface FinancialHealthScoreResult {
+  id: string;
+  householdId: string;
+  periodYear: number;
+  periodMonth: number;
+  engineVersion: string;
+  score: number | null;
+  uncappedScore: number | null;
+  status: "unavailable" | "preliminary" | "regular";
+  coverageRatio: number;
+  eligibleWeightPercent: number;
+  riskCapApplied: number | null;
+  capReasons: string[];
+  stabilizationStage: StabilizationStageId;
+  dimensions: FhsDimensionResult[];
+  positiveFactors: string[];
+  attentionFactors: string[];
+  improvementOpportunities: string[];
+  educationalDisclaimer: string;
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+}
+
+export interface StabilizationStageResult {
+  stage: StabilizationStageId;
+  stageNumber: 1 | 2 | 3 | 4 | 5;
+  title: string;
+  summary: string;
+  regressedFromPrevious: boolean;
+  metCriteria: string[];
+  pendingCriteria: string[];
+  evidence: string[];
+  nextActions: string[];
+}
+
+export type RecommendationPriorityTier = "critical" | "intermediate" | "strategic";
+
+export type RecommendationStatus =
+  | "open"
+  | "accepted"
+  | "rejected"
+  | "snoozed"
+  | "in_progress"
+  | "completed"
+  | "expired"
+  | "verified";
+
+export interface GoalImpactSimulation {
+  goalId: string;
+  goalName: string;
+  allocatedMonthlySavingCents: Cents;
+  currentMonthsRemaining: number | null;
+  simulatedMonthsRemaining: number | null;
+  monthsSaved: number | null;
+  isSimulatedOnly: true;
+}
+
+export interface RecommendationItem {
+  id: string;
+  householdId: string;
+  engineVersion: string;
+  sourceEngine: string;
+  priorityTier: RecommendationPriorityTier;
+  priorityScore: number;
+  dedupKey: string;
+  title: string;
+  summary: string;
+  suggestedAction: string;
+  potentialMonthlyCents: Cents;
+  confidence: "high" | "medium" | "low" | "insufficient";
+  status: RecommendationStatus;
+  validUntil: string;
+  snoozeUntil?: string | null;
+  linkedOpportunityId?: string | null;
+  goalImpact: GoalImpactSimulation | null;
+  evidence: string[];
+  limitations: string[];
+  dataFingerprint: string;
+  visibility: Visibility;
+  ownerUserId: string;
+}
+
+export interface RecommendationFeedbackRecord {
+  id: string;
+  householdId: string;
+  recommendationId: string;
+  action: "accepted" | "rejected" | "snoozed" | "not_applicable" | "review_requested";
+  reason?: string | null;
+  dataFingerprint: string;
+  actorUserId: string;
+  createdAt: string;
+}
+
+export interface FinancialMission {
+  id: string;
+  householdId: string;
+  recommendationId: string;
+  goalId: string | null;
+  title: string;
+  description: string;
+  actionPlan: string;
+  dueDate: string;
+  priority: number;
+  potentialImpactCents: Cents;
+  observedImpactCents: Cents | null;
+  status: "active" | "completed" | "dismissed" | "expired";
+  assignedTo: string | null;
+  verificationPending: boolean;
+  evidence: string[];
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export type BacktestMethodName =
+  | "last_valid"
+  | "mean"
+  | "median"
+  | "moving_average"
+  | "ewma";
+
+export interface ForecastRecord {
+  id: string;
+  householdId: string;
+  generatedAt: string;
+  targetDate: string;
+  horizonDays: number;
+  method: BacktestMethodName | "cffe_v2";
+  engineVersion: string;
+  categoryId: string | null;
+  incomeSourceId: string | null;
+  predictedCents: Cents;
+  actualCents: Cents | null;
+  errorCents: Cents | null;
+  dataQualityGrade: "high" | "medium" | "low" | "insufficient";
+  visibility: Visibility;
+  ownerUserId: string;
+}
+
+export interface BacktestMethodMetrics {
+  method: BacktestMethodName;
+  label: string;
+  sampleCount: number;
+  maeCents: Cents;
+  biasCents: Cents;
+  wapePercent: number | null; // null quando denominador próximo/igual a zero
+}
+
+export interface BacktestEvaluationReport {
+  engineVersion: string;
+  eligibleMonthsCount: number;
+  evaluatedStepsCount: number;
+  recommendedMethod: BacktestMethodName | null;
+  methods: BacktestMethodMetrics[];
+  stepsTrace: Array<{
+    targetPeriod: string;
+    usedHistoryEndPeriod: string;
+    actualCents: Cents;
+    predictions: Record<BacktestMethodName, Cents>;
+  }>;
+  limitations: string[];
+}
+
+export interface ContextualEducationCard {
+  id: string;
+  eventKey:
+    | "monthly_deficit"
+    | "excess_installments"
+    | "interest_or_fees"
+    | "missing_reserve"
+    | "budget_overrun"
+    | "goal_infeasible"
+    | "cost_creep"
+    | "recurring_savings";
+  title: string;
+  context: string;
+  explanation: string;
+  evidence: string;
+  example: string;
+  practicalAction: string;
+  potentialBenefit: string;
+}
+
+export interface CopilotToolContract {
+  toolName: string;
+  description: string;
+  requiredScope: "shared" | "personal";
+  readOnly: true;
+  requiresAiConsent: true;
+  allowedOutputFields: string[];
+}
+
+export interface StructuredCopilotPayload {
+  consentGranted: boolean;
+  scope: "shared" | "personal";
+  redactedReason: string | null;
+  facts: Record<string, string | number | boolean | null>;
+  estimates: Record<string, string | number | null>;
+  forecasts: Record<string, string | number | null>;
+  recommendations: Array<{
+    id: string;
+    tier: RecommendationPriorityTier;
+    title: string;
+    status: RecommendationStatus;
+    potentialMonthlyCents: string;
+  }>;
+  evidence: string[];
+  assumptions: string[];
+  limitations: string[];
+  confidence: "high" | "medium" | "low" | "insufficient";
+  engineVersions: Record<string, string>;
+  calculationBreakdown: Array<{ label: string; value: string }>;
 }

@@ -11,19 +11,28 @@ import type {
   Debt,
   DebtPayment,
   FinancialGoal,
+  FinancialHealthScoreResult,
+  FinancialMission,
+  FinancialPattern,
   FinancialPreference,
   FinancialReserve,
   FinancialSnapshot,
   FinancialTransaction,
+  ForecastRecord,
   HouseholdMember,
   ImportBatch,
   IncomeSource,
   Installment,
   LedgerAccount,
   LedgerJournalEntry,
+  MerchantCategoryMapping,
   MonthlyClosure,
   PurchaseEvaluationRecord,
+  RecommendationFeedbackRecord,
+  RecommendationItem,
   RecurringTransaction,
+  SavingsOpportunity,
+  SavingsVerificationResult,
   SeasonalEvent,
   SimulationScenario,
 } from "@/domain/types";
@@ -80,5 +89,15 @@ export interface HouseholdDataset {
   monthlyClosures: MonthlyClosure[];
   financialSnapshots: FinancialSnapshot[];
   financialPreferences: FinancialPreference[];
+  financialPatterns: FinancialPattern[];
+  merchantCategoryMappings: MerchantCategoryMapping[];
+  financialForecasts: ForecastRecord[];
+  financialHealthScores: FinancialHealthScoreResult[];
+  savingsOpportunities: SavingsOpportunity[];
+  savingsResults: SavingsVerificationResult[];
+  recommendations: RecommendationItem[];
+  recommendationFeedback: RecommendationFeedbackRecord[];
+  financialMissions: FinancialMission[];
+  intelligenceCache: Record<string, { fingerprint: string; computedAt: string; summaryHash: string }>;
   auditLogs: AuditLogRecord[];
 }

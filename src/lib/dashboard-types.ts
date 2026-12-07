@@ -11,6 +11,7 @@ import type {
   TransactionStatus,
   Visibility,
 } from "@/domain/types";
+import type { DashboardIntelligenceHighlight } from "@/lib/intelligence-types";
 
 export interface SerializedHorizon {
   horizonType: "until_next_income" | "until_end_of_month";
@@ -194,4 +195,5 @@ export interface SerializedDashboard {
     };
   };
   ledgerIntegrityCheckCents: string;
+  intelligenceHighlight: DashboardIntelligenceHighlight;
 }

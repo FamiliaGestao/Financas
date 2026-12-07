@@ -6,21 +6,21 @@
 - **Tipografia**: `Plus Jakarta Sans` (títulos e valores hero) + `Inter` (corpo), com `tabular-nums` obrigatório em todos os valores monetários.
 - **Espaçamento**: Sistema base 4px, raios de 12px a 24px (`rounded-xl` a `rounded-3xl`).
 
-## Tokens de Cor
+## Tokens de Cor & Contraste WCAG AA
 
-| Token | Light | Dark | Uso |
-|---|---|---|---|
-| Canvas | `#F8FAF9` | `#0B1110` | Fundo principal |
-| Surface | `#FFFFFF` | `#121B19` | Cards e painéis |
-| Subtle | `#EEF3F1` | `#1A2623` | Áreas secundárias |
-| Text primary | `#0F1F1C` | `#F1F6F4` | Texto principal |
-| Text secondary | `#4A5E59` | `#9BB0AA` | Rótulos e apoio |
-| Brand | `#0F6B56` | `#2CB593` | Ações principais |
-| Positive | `#157F5C` | `#34D399` | Realizado / positivo |
-| Warning | `#B4690E` | `#F59E0B` | Atenção / previsto |
-| Risk | `#C03D32` | `#F87171` | Déficit / atraso |
-| Projection | `#2558B0` | `#60A5FA` | Projeções |
+| Token | Uso | Regra de Contraste |
+|---|---|---|
+| `--vita-canvas` / `--vita-surface` / `--vita-subtle` | Superfícies neutras (`#F8FAF9` / `#FFFFFF` / `#EEF3F1` claro) | Base neutra |
+| `--vita-text-primary` / `--vita-text-secondary` | Tipografia principal e apoio | `>= 4.5:1` |
+| `--vita-brand` / `--vita-on-brand` | Ações primárias e item ativo | `>= 4.5:1` |
+| `--vita-positive-text` (`#0F5E43` claro) | Textos de realização e economia sobre tintas | Contraste AA `>= 6:1` |
+| `--vita-warning-text` (`#854C08` claro) | Textos de atenção e próximo passo | Contraste AA `>= 6:1` |
+| `--vita-risk-text` (`#9E2D24` claro) | Textos de risco, atraso e erro | Contraste AA `>= 6:1` |
+| `--vita-projection-text` (`#1E4894` claro) | Textos de projeção, cobertura e evidência | Contraste AA `>= 6:1` |
 
-## Natureza dos Dados (`DataNatureBadge`)
+## Evolução do Design no Ciclo C
 
-Toda exibição distingue visualmente `Realizado`, `Previsto`, `Estimado`, `Projetado`, `Não conciliado` e `Indisponível` por meio de texto, ícone e estilo de borda (nunca apenas cor).
+- **Navegação Principal Preservada (5 itens)**: `Início`, `Movimentações`, `Planejamento`, `Objetivos` e `Inteligência` (sem menus paralelos por motor).
+- **Central VITA Intelligence (`/inteligencia`)**: Alternador de escopo (`Família (Compartilhado)` vs `Meu Espaço Pessoal`), faixa executiva de 4 KPIs e 6 abas progressivas responsivas (`Visão geral`, `Oportunidades`, `Padrões de consumo`, `Plano de ação`, `Evolução financeira`, `O que o VITA aprendeu`).
+- **Dashboard Principal (`/`)**: `SafeToSpendHeroCard` preservado como elemento central, acompanhado pelo bloco compacto `Pulso VITA Intelligence` e estado vazio inteligente guiado quando não há histórico suficiente.
+- **Natureza dos Dados (`DataNatureBadge`)**: Distingue `Realizado`, `Previsto`, `Estimado`, `Projetado`, `Não conciliado` e `Indisponível`.

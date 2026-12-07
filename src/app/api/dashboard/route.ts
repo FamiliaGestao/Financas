@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     const suggestFor = request.nextUrl.searchParams.get("suggestCategoryFor");
     if (suggestFor !== null) {
       return NextResponse.json(
-        { categoryId: suggestCategoryForDescription(suggestFor) },
+        { categoryId: suggestCategoryForDescription(suggestFor, userId) },
         { headers: { "Cache-Control": "no-store" } },
       );
     }

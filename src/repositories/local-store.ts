@@ -6,8 +6,12 @@ import type { Category } from "@/domain/types";
 import { assertLocalStoreAllowed } from "./runtime-mode";
 import type { HouseholdDataset } from "./types";
 
-const DATA_DIR = path.resolve(process.cwd(), ".vita-data");
-const DATA_FILE = path.join(DATA_DIR, "household.json");
+function getDataPaths() {
+  const dir = process.env.VITA_DATA_DIR?.trim()
+    ? path.resolve(process.env.VITA_DATA_DIR.trim())
+    : path.resolve(process.cwd(), ".vita-data");
+  return { dir, file: path.join(dir, "household.json") };
+}
 
 export const LOCAL_OWNER_ID = "11111111-1111-4111-8111-111111111111";
 export const LOCAL_PARTNER_ID = "22222222-2222-4222-8222-222222222222";
@@ -110,6 +114,16 @@ export function createEmptyDataset(): HouseholdDataset {
     monthlyClosures: [],
     financialSnapshots: [],
     financialPreferences: [],
+    financialPatterns: [],
+    merchantCategoryMappings: [],
+    financialForecasts: [],
+    financialHealthScores: [],
+    savingsOpportunities: [],
+    savingsResults: [],
+    recommendations: [],
+    recommendationFeedback: [],
+    financialMissions: [],
+    intelligenceCache: {},
     auditLogs: [],
   };
 }
@@ -131,6 +145,16 @@ function normalizeDataset(partial: Partial<HouseholdDataset>): HouseholdDataset 
     monthlyClosures: partial.monthlyClosures ?? [],
     financialSnapshots: partial.financialSnapshots ?? [],
     financialPreferences: partial.financialPreferences ?? [],
+    financialPatterns: partial.financialPatterns ?? [],
+    merchantCategoryMappings: partial.merchantCategoryMappings ?? [],
+    financialForecasts: partial.financialForecasts ?? [],
+    financialHealthScores: partial.financialHealthScores ?? [],
+    savingsOpportunities: partial.savingsOpportunities ?? [],
+    savingsResults: partial.savingsResults ?? [],
+    recommendations: partial.recommendations ?? [],
+    recommendationFeedback: partial.recommendationFeedback ?? [],
+    financialMissions: partial.financialMissions ?? [],
+    intelligenceCache: partial.intelligenceCache ?? {},
   };
 }
 
@@ -159,13 +183,14 @@ function deserializeDataset(raw: string): HouseholdDataset {
 
 export function loadLocalDataset(): HouseholdDataset {
   assertLocalStoreAllowed();
+  const { file } = getDataPaths();
   try {
-    if (!fs.existsSync(DATA_FILE)) {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ file)) {
       const fresh = createEmptyDataset();
       saveLocalDataset(fresh);
       return fresh;
     }
-    const raw = fs.readFileSync(DATA_FILE, "utf8");
+    const raw = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8");
     return deserializeDataset(raw);
   } catch (err) {
     if (err instanceof Error && err.name === "PersistenceConfigurationError") {
@@ -179,12 +204,21 @@ export function loadLocalDataset(): HouseholdDataset {
 
 export function saveLocalDataset(dataset: HouseholdDataset): void {
   assertLocalStoreAllowed();
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const { dir, file } = getDataPaths();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
-  const tmpFile = `${DATA_FILE}.${crypto.randomUUID()}.tmp`;
-  fs.writeFileSync(tmpFile, serializeDataset(dataset), "utf8");
-  fs.renameSync(tmpFile, DATA_FILE);
+  const serialized = serializeDataset(dataset);
+  const tmpFile = `${file}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(tmpFile, serialized, "utf8");
+  try {
+    fs.renameSync(tmpFile, file);
+  } catch {
+    fs.writeFileSync(file, serialized, "utf8");
+    if (fs.existsSync(tmpFile)) {
+      fs.unlinkSync(tmpFile);
+    }
+  }
 }
 
 export function resetLocalDataset(): HouseholdDataset {

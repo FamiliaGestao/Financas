@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadLocalDataset } from "@/repositories/local-store";
-import { resolvePersistenceMode } from "@/repositories/runtime-mode";
+import {
+  assertLocalDevAuthAllowed,
+  isLocalDevAuthAllowed,
+  PersistenceConfigurationError,
+  resolvePersistenceMode,
+} from "@/repositories/runtime-mode";
 import { LOCAL_SESSION_COOKIE, LOGGED_OUT_SENTINEL, resolveRequestSession } from "@/security/session";
 
 const loginSchema = z.object({
@@ -11,6 +16,7 @@ const loginSchema = z.object({
 export async function GET() {
   try {
     const session = await resolveRequestSession();
+    const devAuthEnabled = isLocalDevAuthAllowed();
     const dataset = session.mode === "local" ? loadLocalDataset() : null;
     const member =
       session.userId && dataset
@@ -22,8 +28,9 @@ export async function GET() {
         authenticated: session.authenticated,
         userId: session.userId,
         mode: session.mode,
+        devAuthEnabled,
         member,
-        availableMembers: dataset ? dataset.members : [],
+        availableMembers: devAuthEnabled && dataset ? dataset.members : [],
       },
       { headers: { "Cache-Control": "no-store" } },
     );
@@ -37,11 +44,12 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    assertLocalDevAuthAllowed();
     const mode = resolvePersistenceMode();
     if (mode === "supabase") {
       return NextResponse.json(
         { error: "Utilize o fluxo OAuth/Auth do Supabase em ambiente remoto." },
-        { status: 400 },
+        { status: 403 },
       );
     }
 
@@ -66,6 +74,9 @@ export async function POST(request: NextRequest) {
     });
     return res;
   } catch (err) {
+    if (err instanceof PersistenceConfigurationError && err.code === "LOCAL_DEV_AUTH_FORBIDDEN") {
+      return NextResponse.json({ error: err.message, code: err.code }, { status: 403 });
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Falha na autenticação." },
       { status: 400 },
