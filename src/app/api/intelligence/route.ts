@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   activateMissionFromRecommendationService,
@@ -86,12 +87,14 @@ export async function GET(request: NextRequest) {
     const forceRecompute = request.nextUrl.searchParams.get("recompute") === "true";
     const todayOverride = request.nextUrl.searchParams.get("today") ?? undefined;
 
-    const overview = getSerializedIntelligenceOverview({
-      scope,
-      sessionUserId,
-      todayOverride,
-      forceRecompute,
-    });
+    const overview = await runWithHouseholdDataset(sessionUserId, () =>
+      getSerializedIntelligenceOverview({
+        scope,
+        sessionUserId,
+        todayOverride,
+        forceRecompute,
+      }),
+    );
     return NextResponse.json(overview, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return apiErrorResponse(err, 500);
@@ -103,86 +106,77 @@ export async function POST(request: NextRequest) {
     const sessionUserId = await requireAuthenticatedUserId();
     const payload = intelligenceActionSchema.parse(await request.json());
 
-    let result: unknown;
-    switch (payload.action) {
-      case "respond_recurrence":
-        result = respondToDetectedRecurrenceService({
-          patternId: payload.patternId,
-          action: payload.decision,
-          sessionUserId,
-        });
-        break;
-      case "recommendation_feedback":
-        result = submitRecommendationFeedbackService({
-          recommendationId: payload.recommendationId,
-          action: payload.decision,
-          reason: payload.reason,
-          snoozeDays: payload.snoozeDays,
-          sessionUserId,
-        });
-        break;
-      case "activate_mission":
-        result = activateMissionFromRecommendationService({
-          recommendationId: payload.recommendationId,
-          dueDate: payload.dueDate,
-          sessionUserId,
-        });
-        break;
-      case "complete_mission":
-        result = completeFinancialMissionService({
-          missionId: payload.missionId,
-          sessionUserId,
-        });
-        break;
-      case "dismiss_mission":
-        result = dismissFinancialMissionService({
-          missionId: payload.missionId,
-          sessionUserId,
-        });
-        break;
-      case "verify_savings":
-        result = runSavingsVerificationService({
-          opportunityId: payload.opportunityId,
-          missionId: payload.missionId,
-          baselinePeriodStart: payload.baselinePeriodStart,
-          baselinePeriodEnd: payload.baselinePeriodEnd,
-          evaluationPeriodStart: payload.evaluationPeriodStart,
-          evaluationPeriodEnd: payload.evaluationPeriodEnd,
-          evaluationPeriodComplete: payload.evaluationPeriodComplete,
-          evaluationCoverageRatio: payload.evaluationCoverageRatio,
-          sessionUserId,
-        });
-        break;
-      case "correct_merchant_category":
-        result = saveMerchantCategoryCorrectionService({
-          description: payload.description,
-          categoryId: payload.categoryId,
-          visibility: payload.visibility,
-          sessionUserId,
-        });
-        break;
-      case "save_preference":
-        result = saveFinancialPreferenceService({
-          preferenceKey: payload.preferenceKey,
-          preferenceValue: payload.preferenceValue,
-          visibility: payload.visibility,
-          sessionUserId,
-        });
-        break;
-      case "delete_preference":
-        result = deleteFinancialPreferenceService({
-          preferenceId: payload.preferenceId,
-          sessionUserId,
-        });
-        break;
-      case "toggle_category_protection":
-        result = toggleCategoryProtectionService({
-          categoryId: payload.categoryId,
-          isProtected: payload.isProtected,
-          sessionUserId,
-        });
-        break;
-    }
+    const result = await runWithHouseholdDataset(sessionUserId, () => {
+      switch (payload.action) {
+        case "respond_recurrence":
+          return respondToDetectedRecurrenceService({
+            patternId: payload.patternId,
+            action: payload.decision,
+            sessionUserId,
+          });
+        case "recommendation_feedback":
+          return submitRecommendationFeedbackService({
+            recommendationId: payload.recommendationId,
+            action: payload.decision,
+            reason: payload.reason,
+            snoozeDays: payload.snoozeDays,
+            sessionUserId,
+          });
+        case "activate_mission":
+          return activateMissionFromRecommendationService({
+            recommendationId: payload.recommendationId,
+            dueDate: payload.dueDate,
+            sessionUserId,
+          });
+        case "complete_mission":
+          return completeFinancialMissionService({
+            missionId: payload.missionId,
+            sessionUserId,
+          });
+        case "dismiss_mission":
+          return dismissFinancialMissionService({
+            missionId: payload.missionId,
+            sessionUserId,
+          });
+        case "verify_savings":
+          return runSavingsVerificationService({
+            opportunityId: payload.opportunityId,
+            missionId: payload.missionId,
+            baselinePeriodStart: payload.baselinePeriodStart,
+            baselinePeriodEnd: payload.baselinePeriodEnd,
+            evaluationPeriodStart: payload.evaluationPeriodStart,
+            evaluationPeriodEnd: payload.evaluationPeriodEnd,
+            evaluationPeriodComplete: payload.evaluationPeriodComplete,
+            evaluationCoverageRatio: payload.evaluationCoverageRatio,
+            sessionUserId,
+          });
+        case "correct_merchant_category":
+          return saveMerchantCategoryCorrectionService({
+            description: payload.description,
+            categoryId: payload.categoryId,
+            visibility: payload.visibility,
+            sessionUserId,
+          });
+        case "save_preference":
+          return saveFinancialPreferenceService({
+            preferenceKey: payload.preferenceKey,
+            preferenceValue: payload.preferenceValue,
+            visibility: payload.visibility,
+            sessionUserId,
+          });
+        case "delete_preference":
+          return deleteFinancialPreferenceService({
+            preferenceId: payload.preferenceId,
+            sessionUserId,
+          });
+        case "toggle_category_protection":
+          return toggleCategoryProtectionService({
+            categoryId: payload.categoryId,
+            isProtected: payload.isProtected,
+            sessionUserId,
+          });
+      }
+    });
 
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {

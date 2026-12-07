@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   getNotificationsCenterService,
@@ -45,12 +46,14 @@ export async function GET(request: NextRequest) {
     const todayOverride = url.searchParams.get("today") ?? undefined;
     const hourParam = url.searchParams.get("hour");
     const currentHour = hourParam !== null ? Number(hourParam) : undefined;
-    const center = getNotificationsCenterService({
-      sessionUserId,
-      scope,
-      todayOverride,
-      currentHour: Number.isFinite(currentHour) ? currentHour : undefined,
-    });
+    const center = await runWithHouseholdDataset(sessionUserId, () =>
+      getNotificationsCenterService({
+        sessionUserId,
+        scope,
+        todayOverride,
+        currentHour: Number.isFinite(currentHour) ? currentHour : undefined,
+      }),
+    );
     return NextResponse.json(center, {
       status: 200,
       headers: { "Cache-Control": "no-store" },
@@ -65,26 +68,28 @@ export async function PATCH(request: NextRequest) {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = patchSchema.parse(await request.json());
 
-    if (body.action === "mark_read") {
-      return NextResponse.json(
-        markNotificationReadService({
-          sessionUserId,
-          dedupKey: body.dedupKey,
-        }),
-        { status: 200 },
-      );
-    }
+    return await runWithHouseholdDataset(sessionUserId, () => {
+      if (body.action === "mark_read") {
+        return NextResponse.json(
+          markNotificationReadService({
+            sessionUserId,
+            dedupKey: body.dedupKey,
+          }),
+          { status: 200 },
+        );
+      }
 
-    const updated = updateNotificationPreferencesService({
-      sessionUserId,
-      quietHoursStart: body.quietHoursStart,
-      quietHoursEnd: body.quietHoursEnd,
-      frequency: body.frequency,
-      minPriority: body.minPriority,
-      hideAmountsOnLockScreen: body.hideAmountsOnLockScreen,
-      mutedEventTypes: body.mutedEventTypes,
+      const updated = updateNotificationPreferencesService({
+        sessionUserId,
+        quietHoursStart: body.quietHoursStart,
+        quietHoursEnd: body.quietHoursEnd,
+        frequency: body.frequency,
+        minPriority: body.minPriority,
+        hideAmountsOnLockScreen: body.hideAmountsOnLockScreen,
+        mutedEventTypes: body.mutedEventTypes,
+      });
+      return NextResponse.json(updated, { status: 200 });
     });
-    return NextResponse.json(updated, { status: 200 });
   } catch (err) {
     return apiErrorResponse(err);
   }

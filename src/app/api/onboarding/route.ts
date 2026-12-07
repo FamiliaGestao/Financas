@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { isAutomatedTestEnvironment } from "@/repositories/runtime-mode";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
@@ -48,33 +49,35 @@ export async function POST(request: NextRequest) {
       );
     }
     const sessionUserId = await requireAuthenticatedUserId();
-    if (body.action === "load_demo") {
-      return NextResponse.json(
-        loadDemoScenarioService({
-          explicitUserConfirmation: body.confirmDestructiveReset ?? true,
-        }),
-        { status: 200 },
-      );
-    }
-    if (body.action === "add_income_source") {
-      if (!body.incomeSource) {
-        return NextResponse.json({ error: "Dados da fonte de renda ausentes." }, { status: 400 });
+    return await runWithHouseholdDataset(sessionUserId, () => {
+      if (body.action === "load_demo") {
+        return NextResponse.json(
+          loadDemoScenarioService({
+            explicitUserConfirmation: body.confirmDestructiveReset ?? true,
+          }),
+          { status: 200 },
+        );
       }
-      return NextResponse.json(
-        createIncomeSourceService({ ...body.incomeSource, sessionUserId }),
-        { status: 201 },
-      );
-    }
-    const result = saveOnboardingService({
-      householdName: body.householdName,
-      stage: body.stage ?? "started",
-      essentialMonthlyEstimateInput: body.essentialMonthlyEstimateInput,
-      essentialDataStatus: body.essentialDataStatus,
-      desiredStandardMonthlyInput: body.desiredStandardMonthlyInput,
-      hasConfirmedNoDebts: body.hasConfirmedNoDebts,
-      sessionUserId,
+      if (body.action === "add_income_source") {
+        if (!body.incomeSource) {
+          return NextResponse.json({ error: "Dados da fonte de renda ausentes." }, { status: 400 });
+        }
+        return NextResponse.json(
+          createIncomeSourceService({ ...body.incomeSource, sessionUserId }),
+          { status: 201 },
+        );
+      }
+      const result = saveOnboardingService({
+        householdName: body.householdName,
+        stage: body.stage ?? "started",
+        essentialMonthlyEstimateInput: body.essentialMonthlyEstimateInput,
+        essentialDataStatus: body.essentialDataStatus,
+        desiredStandardMonthlyInput: body.desiredStandardMonthlyInput,
+        hasConfirmedNoDebts: body.hasConfirmedNoDebts,
+        sessionUserId,
+      });
+      return NextResponse.json(result, { status: 200 });
     });
-    return NextResponse.json(result, { status: 200 });
   } catch (err) {
     return apiErrorResponse(err);
   }

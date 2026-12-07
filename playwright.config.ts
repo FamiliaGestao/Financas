@@ -36,6 +36,9 @@ export default defineConfig({
     env: {
       VITA_TEST_MODE: "true",
       VITA_DATA_DIR: path.resolve(process.cwd(), ".vita-test-e2e-data"),
+      NEXT_PUBLIC_SUPABASE_URL: "",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      VITA_REQUIRE_REMOTE_DB: "false",
     },
   },
 });

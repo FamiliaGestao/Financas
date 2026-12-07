@@ -9,6 +9,10 @@ import {
   isAutomatedTestEnvironment,
   PersistenceConfigurationError,
 } from "./runtime-mode";
+import {
+  getActiveRequestDataset,
+  markActiveRequestDatasetDirty,
+} from "./request-dataset-context";
 import type { HouseholdDataset } from "./types";
 
 function getDataPaths() {
@@ -210,6 +214,10 @@ function deserializeDataset(raw: string): HouseholdDataset {
 }
 
 export function loadLocalDataset(): HouseholdDataset {
+  const active = getActiveRequestDataset();
+  if (active) {
+    return active;
+  }
   assertLocalStoreAllowed();
   const { file } = getDataPaths();
   try {
@@ -231,6 +239,9 @@ export function loadLocalDataset(): HouseholdDataset {
 }
 
 export function saveLocalDataset(dataset: HouseholdDataset): void {
+  if (markActiveRequestDatasetDirty(dataset)) {
+    return;
+  }
   assertLocalStoreAllowed();
   const { dir, file } = getDataPaths();
   if (!fs.existsSync(dir)) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loadLocalDataset } from "@/repositories/local-store";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import {
   assertLocalDevAuthAllowed,
   isLocalDevAuthAllowed,
@@ -8,6 +9,7 @@ import {
   resolvePersistenceMode,
 } from "@/repositories/runtime-mode";
 import { LOCAL_SESSION_COOKIE, LOGGED_OUT_SENTINEL, resolveRequestSession } from "@/security/session";
+import { createSupabaseServerClient } from "@/security/supabase/server";
 
 const loginSchema = z.object({
   userId: z.string().min(1),
@@ -17,7 +19,12 @@ export async function GET() {
   try {
     const session = await resolveRequestSession();
     const devAuthEnabled = isLocalDevAuthAllowed();
-    const dataset = session.mode === "local" ? loadLocalDataset() : null;
+    const dataset =
+      session.mode === "local"
+        ? loadLocalDataset()
+        : session.userId
+          ? await runWithHouseholdDataset(session.userId, () => loadLocalDataset())
+          : null;
     const member =
       session.userId && dataset
         ? dataset.members.find((m) => m.userId === session.userId) ?? null
@@ -87,7 +94,9 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const mode = resolvePersistenceMode();
   if (mode === "supabase") {
-    return NextResponse.json({ ok: true });
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut();
+    return NextResponse.json({ ok: true, authenticated: false });
   }
   const res = NextResponse.json({ ok: true, authenticated: false });
   res.cookies.set(LOCAL_SESSION_COOKIE, LOGGED_OUT_SENTINEL, {

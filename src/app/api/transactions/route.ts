@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import { recordTransactionService, reverseTransactionService } from "@/services/financial-service";
 import { apiErrorResponse } from "../_helpers";
@@ -46,7 +47,9 @@ export async function POST(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = createTxSchema.parse(await request.json());
-    const result = recordTransactionService({ ...body, sessionUserId });
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      recordTransactionService({ ...body, sessionUserId }),
+    );
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);
@@ -57,7 +60,9 @@ export async function PATCH(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = reverseTxSchema.parse(await request.json());
-    const result = reverseTransactionService({ ...body, sessionUserId });
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      reverseTransactionService({ ...body, sessionUserId }),
+    );
     return NextResponse.json(result, { status: 200 });
   } catch (err) {
     return apiErrorResponse(err);

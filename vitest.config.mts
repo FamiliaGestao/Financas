@@ -14,6 +14,7 @@ export default defineConfig({
     include: ["src/tests/**/*.test.ts", "src/tests/**/*.test.tsx", "supabase/tests/**/*.test.ts"],
     exclude: ["src/tests/e2e/**"],
     testTimeout: 30000,
+    hookTimeout: 30000,
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],

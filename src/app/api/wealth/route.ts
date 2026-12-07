@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import { createAssetService } from "@/services/planning-service";
 import { apiErrorResponse } from "../_helpers";
@@ -20,7 +21,10 @@ export async function POST(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = createAssetSchema.parse(await request.json());
-    return NextResponse.json(createAssetService({ ...body, sessionUserId }), { status: 201 });
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      createAssetService({ ...body, sessionUserId }),
+    );
+    return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);
   }

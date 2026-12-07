@@ -967,6 +967,46 @@ export function addHouseholdMemberService(input: {
   return { memberId };
 }
 
+export function updateHouseholdMemberRoleService(input: {
+  memberId: string;
+  role: "partner" | "member" | "viewer";
+  status: "active" | "revoked";
+  sessionUserId?: string | null;
+}) {
+  const dataset = loadLocalDataset();
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
+  if (!canManageHouseholdRole(ctx.role)) {
+    throw new Error("AUTH_FORBIDDEN: somente owner ou partner pode gerenciar integrantes.");
+  }
+
+  const target = dataset.members.find(
+    (m) => m.householdId === dataset.householdId && m.id === input.memberId,
+  );
+  if (!target) {
+    throw new Error("MEMBER_NOT_FOUND");
+  }
+  if (target.role === "owner") {
+    throw new Error("AUTH_FORBIDDEN: não é permitido alterar ou revogar o titular.");
+  }
+  if (target.userId === ctx.userId && input.status === "revoked") {
+    throw new Error("AUTH_FORBIDDEN: não é permitido revogar o próprio acesso.");
+  }
+
+  target.role = input.role;
+  target.status = input.status;
+  dataset.auditLogs.push({
+    id: `aud-${crypto.randomUUID()}`,
+    householdId: dataset.householdId,
+    actorUserId: ctx.userId,
+    action: "household.member_updated",
+    entityType: "household_member",
+    entityId: target.id,
+    createdAt: new Date().toISOString(),
+  });
+  saveLocalDataset(dataset);
+  return { ok: true, memberId: target.id, role: target.role, status: target.status };
+}
+
 export function updatePrivacySettingsService(input: {
   aiConsentEnabled: boolean;
   sessionUserId?: string | null;

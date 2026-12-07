@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import { createDebtService, payDebtService } from "@/services/planning-service";
 import { apiErrorResponse } from "../_helpers";
@@ -30,7 +31,10 @@ export async function POST(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = createDebtSchema.parse(await request.json());
-    return NextResponse.json(createDebtService({ ...body, sessionUserId }), { status: 201 });
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      createDebtService({ ...body, sessionUserId }),
+    );
+    return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);
   }
@@ -40,7 +44,10 @@ export async function PATCH(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = payDebtSchema.parse(await request.json());
-    return NextResponse.json(payDebtService({ ...body, sessionUserId }));
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      payDebtService({ ...body, sessionUserId }),
+    );
+    return NextResponse.json(result);
   } catch (err) {
     return apiErrorResponse(err);
   }

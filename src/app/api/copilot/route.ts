@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   applyDraftActionService,
@@ -52,11 +53,13 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url);
     const scope = url.searchParams.get("scope") === "personal" ? "personal" : "shared";
     const todayOverride = url.searchParams.get("today") ?? undefined;
-    const overview = getCopilotOverviewService({
-      sessionUserId,
-      scope,
-      todayOverride,
-    });
+    const overview = await runWithHouseholdDataset(sessionUserId, () =>
+      getCopilotOverviewService({
+        sessionUserId,
+        scope,
+        todayOverride,
+      }),
+    );
     return NextResponse.json(overview, {
       status: 200,
       headers: { "Cache-Control": "no-store" },
@@ -72,13 +75,15 @@ export async function POST(request: NextRequest) {
     const body = postSchema.parse(await request.json());
 
     if (body.action === "ask") {
-      const result = await askCopilotService({
-        sessionUserId,
-        scope: body.scope ?? "shared",
-        question: body.question,
-        conversationId: body.conversationId ?? null,
-        todayOverride: body.todayOverride,
-      });
+      const result = await runWithHouseholdDataset(sessionUserId, () =>
+        askCopilotService({
+          sessionUserId,
+          scope: body.scope ?? "shared",
+          question: body.question,
+          conversationId: body.conversationId ?? null,
+          todayOverride: body.todayOverride,
+        }),
+      );
 
       if (body.stream) {
         const encoder = new TextEncoder();
@@ -112,46 +117,48 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (body.action === "apply_draft") {
-      const res = applyDraftActionService({
+    return await runWithHouseholdDataset(sessionUserId, () => {
+      if (body.action === "apply_draft") {
+        const res = applyDraftActionService({
+          sessionUserId,
+          draftId: body.draftId,
+          todayOverride: body.todayOverride,
+        });
+        return NextResponse.json(res, { status: 200 });
+      }
+
+      if (body.action === "reject_draft") {
+        const res = rejectDraftActionService({
+          sessionUserId,
+          draftId: body.draftId,
+        });
+        return NextResponse.json(res, { status: 200 });
+      }
+
+      if (body.action === "delete_conversation") {
+        const res = deleteCopilotConversationService({
+          sessionUserId,
+          conversationId: body.conversationId,
+        });
+        return NextResponse.json(res, { status: 200 });
+      }
+
+      if (body.action === "toggle_memory") {
+        const res = toggleCopilotMemoryService({
+          sessionUserId,
+          conversationId: body.conversationId,
+          memoryEnabled: body.memoryEnabled,
+        });
+        return NextResponse.json(res, { status: 200 });
+      }
+
+      const res = updateAiQuotaConfigService({
         sessionUserId,
-        draftId: body.draftId,
-        todayOverride: body.todayOverride,
+        monthlyCallLimit: body.monthlyCallLimit,
+        familyConsentGranted: body.familyConsentGranted,
       });
       return NextResponse.json(res, { status: 200 });
-    }
-
-    if (body.action === "reject_draft") {
-      const res = rejectDraftActionService({
-        sessionUserId,
-        draftId: body.draftId,
-      });
-      return NextResponse.json(res, { status: 200 });
-    }
-
-    if (body.action === "delete_conversation") {
-      const res = deleteCopilotConversationService({
-        sessionUserId,
-        conversationId: body.conversationId,
-      });
-      return NextResponse.json(res, { status: 200 });
-    }
-
-    if (body.action === "toggle_memory") {
-      const res = toggleCopilotMemoryService({
-        sessionUserId,
-        conversationId: body.conversationId,
-        memoryEnabled: body.memoryEnabled,
-      });
-      return NextResponse.json(res, { status: 200 });
-    }
-
-    const res = updateAiQuotaConfigService({
-      sessionUserId,
-      monthlyCallLimit: body.monthlyCallLimit,
-      familyConsentGranted: body.familyConsentGranted,
     });
-    return NextResponse.json(res, { status: 200 });
   } catch (err) {
     return apiErrorResponse(err);
   }
