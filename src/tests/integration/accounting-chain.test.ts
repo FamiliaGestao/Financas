@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { LOCAL_OWNER_ID, resetLocalDataset } from "@/repositories/local-store";
 import { PersistenceConfigurationError, resolvePersistenceMode } from "@/repositories/runtime-mode";
 import {
@@ -18,6 +21,20 @@ import {
 } from "@/services/planning-service";
 
 describe("Cycle A Audit & End-to-End Accounting Integration Chain", () => {
+  let isolatedDir = "";
+
+  beforeAll(() => {
+    isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), "vita-chain-test-"));
+    process.env.VITA_DATA_DIR = isolatedDir;
+  });
+
+  afterAll(() => {
+    delete process.env.VITA_DATA_DIR;
+    if (isolatedDir && fs.existsSync(isolatedDir)) {
+      fs.rmSync(isolatedDir, { recursive: true, force: true });
+    }
+  });
+
   afterEach(() => {
     resetLocalDataset();
   });

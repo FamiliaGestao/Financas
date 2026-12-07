@@ -24,3 +24,8 @@
 - **Central VITA Intelligence (`/inteligencia`)**: Alternador de escopo (`Família (Compartilhado)` vs `Meu Espaço Pessoal`), faixa executiva de 4 KPIs e 6 abas progressivas responsivas (`Visão geral`, `Oportunidades`, `Padrões de consumo`, `Plano de ação`, `Evolução financeira`, `O que o VITA aprendeu`).
 - **Dashboard Principal (`/`)**: `SafeToSpendHeroCard` preservado como elemento central, acompanhado pelo bloco compacto `Pulso VITA Intelligence` e estado vazio inteligente guiado quando não há histórico suficiente.
 - **Natureza dos Dados (`DataNatureBadge`)**: Distingue `Realizado`, `Previsto`, `Estimado`, `Projetado`, `Não conciliado` e `Indisponível`.
+
+## Evolução do Design no Ciclo D & RC 1.0
+- **Navegação Principal Preservada (5 itens)**: A entrada no **VITA Copilot** e em **Resumo & Notificações** integra-se nativamente como abas na Central `/inteligencia` (`CopilotAndReportsPanel.tsx`) e link contextual no Dashboard (`"Perguntar ao VITA Copilot"`), sem fragmentar o menu principal.
+- **Experiência Mobile & Offline RC**: Safe-area bottom padding preservado na barra inferior móvel e indicador discreto de modo offline no `AppShell` via `useSyncExternalStore` (sem gravação de dados financeiros em `localStorage`).
+- **Importação & Portabilidade**: `/importacao` com seletor de formato (`CSV | OFX | XLSX | Itens de Cupom`) preservando acessibilidade AA; `/configuracoes` com exportação JSON SHA-256, CSV, governança familiar de IA e validação Dry-Run em sandbox.

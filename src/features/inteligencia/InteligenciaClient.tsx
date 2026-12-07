@@ -21,6 +21,10 @@ import { AppShell } from "@/components/AppShell";
 import { DataNatureBadge } from "@/components/DataNatureBadge";
 import { formatCentsStrBrl, formatIsoDatePtBr } from "@/lib/format";
 import type { SerializedIntelligenceOverview } from "@/lib/intelligence-types";
+import {
+  CopilotTabPanel,
+  SummaryAndNotificationsPanel,
+} from "./CopilotAndReportsPanel";
 
 type IntelTab =
   | "overview"
@@ -28,10 +32,14 @@ type IntelTab =
   | "patterns"
   | "action_plan"
   | "evolution"
-  | "learned";
+  | "learned"
+  | "copilot"
+  | "reports";
 
 const TABS: Array<{ id: IntelTab; label: string }> = [
   { id: "overview", label: "Visão geral" },
+  { id: "copilot", label: "VITA Copilot" },
+  { id: "reports", label: "Resumo & Notificações" },
   { id: "opportunities", label: "Oportunidades" },
   { id: "patterns", label: "Padrões de consumo" },
   { id: "action_plan", label: "Plano de ação" },
@@ -62,12 +70,14 @@ const SAVINGS_CLASS_LABEL: Record<string, string> = {
 
 export function InteligenciaClient({
   initialData,
+  initialTab = "overview",
 }: {
   initialData: SerializedIntelligenceOverview;
+  initialTab?: IntelTab;
 }) {
   const router = useRouter();
   const [data, setData] = useState<SerializedIntelligenceOverview>(initialData);
-  const [tab, setTab] = useState<IntelTab>("overview");
+  const [tab, setTab] = useState<IntelTab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -1099,6 +1109,15 @@ export function InteligenciaClient({
             </section>
           </div>
         ) : null}
+
+        {tab === "copilot" ? (
+          <CopilotTabPanel
+            scope={data.scope}
+            onMutated={() => reloadScope(data.scope, true)}
+          />
+        ) : null}
+
+        {tab === "reports" ? <SummaryAndNotificationsPanel scope={data.scope} /> : null}
       </div>
     </AppShell>
   );

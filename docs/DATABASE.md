@@ -11,6 +11,15 @@
 3. **Ciclo C (Incremental)**:
    - Arquivo: [`supabase/migrations/20261207000003_vita_intelligence_schema.sql`](../supabase/migrations/20261207000003_vita_intelligence_schema.sql)
    - SHA-256: `0EAA9719D4A832DBC3F75A955678B408AD1C10709C0037F1A92B54FB78FF393A`
+4. **Ciclo D + Gate C+ (Incremental)**:
+   - Arquivo: [`supabase/migrations/20261207000004_vita_copilot_and_parity_schema.sql`](../supabase/migrations/20261207000004_vita_copilot_and_parity_schema.sql)
+   - SHA-256: `B9FD8B6A884930E2B2843841526512CC2795D9F120DAE48FB6D1812AB0DC0096`
+
+## Entidades & RPCs Adicionadas no Ciclo D + Gate C+
+- **7 Novas Tabelas (`FORCE ROW LEVEL SECURITY` + `guard_ownership_columns()`)**: `ai_quota_configs`, `ai_usage_ledger`, `copilot_conversations` (`messages` JSONB), `copilot_draft_actions`, `notifications`, `notification_preferences` e `receipt_items`.
+- **3 RPCs Transacionais `SECURITY DEFINER`**: `vita_record_installment_purchase`, `vita_consume_ai_quota` (`FOR UPDATE`) e `vita_apply_draft_action` (revalidação de `context_fingerprint` e `status`).
+
+Ver matriz completa de 12 colunas em [`docs/PERSISTENCE_PARITY.md`](PERSISTENCE_PARITY.md).
 
 ## Entidades Adicionadas / Evoluídas no Ciclo C
 

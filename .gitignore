@@ -19,6 +19,7 @@ coverage/
 playwright-report/
 test-results/
 .vita-data/
+.vita-test-e2e-data/
 
 # Financial exports & user imports (NEVER commit financial data)
 *.csv

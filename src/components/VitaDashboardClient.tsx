@@ -30,7 +30,10 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
       await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({
+          action,
+          confirmDestructiveReset: action === "reset_empty",
+        }),
       });
       await refresh();
     } finally {
@@ -158,13 +161,22 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
                 {data.intelligenceHighlight.stabilizationStageTitle}
               </span>
             </div>
-            <Link
-              href="/inteligencia"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vita-brand)] hover:underline"
-            >
-              <span>Abrir Central de Inteligência</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/inteligencia?tab=copilot"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vita-projection-text)] hover:underline"
+              >
+                <span>Perguntar ao VITA Copilot</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/inteligencia"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vita-brand)] hover:underline"
+              >
+                <span>Abrir Central de Inteligência</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
 
           {data.intelligenceHighlight.smartEmptyStateMessage ? (

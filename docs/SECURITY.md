@@ -16,7 +16,8 @@
      - Escopo `shared`: filtra exclusivamente registros `visibility = 'shared'`; despesas, contas, dívidas ou preferências `private` de um integrante jamais entram em FHS, padrões, oportunidades ou recomendações compartilhadas.
      - Escopo `personal`: filtra exclusivamente `visibility = 'private' AND owner_user_id = ctx.userId`.
    - RLS no Postgres (`000001` + `000002` + `000003`): todas as tabelas de domínio e inteligência aplicam `ENABLE + FORCE ROW LEVEL SECURITY`, triggers `vita_private.guard_ownership_columns()` e políticas `TO authenticated`.
-5. **Preparação Segura Ciclo D & LGPD**:
-   - Zero chamadas a modelos generativos externos no Ciclo C; `aiConsentEnabled = false` por padrão.
-   - `buildStructuredCopilotPayload()` bloqueia payloads quando consentimento está desligado e sanitiza identificadores sensíveis (`[CPF_OCULTO]`, `[EMAIL_OCULTO]`).
-   - Importador CSV sanitiza fórmulas (`=`, `+`, `-`, `@`); exportação autorizada disponível em `/api/privacy`.
+5. **VITA Copilot, Backup & Proteção de Dados (Ciclo D + RC 1.0)**:
+   - **Proteção Absoluta de `.vita-data/` (`D13`)**: `assertSafeLocalDataPath()` bloqueia leitura/gravação/exclusão em ambiente de teste (`DATA_PROTECTION_ERROR`), e `/api/onboarding { action: "reset_empty" }` exige `confirmDestructiveReset: true` fora de ambiente de teste.
+   - **Consentimento Duplo e Anti-Alucinação (`D01`–`D09`, `D17`, `D18`)**: consentimento individual (`aiConsentEnabled`) e familiar (`familyConsentGranted`) desligados por padrão; política obrigatória zero-retention/no-training; 20 ferramentas `z.strictObject` read-only; guarda de prompt injection e minimização PII (`[CPF_OCULTO]`, `[EMAIL_OCULTO]`, `[CARTAO_OCULTO]`, `[CREDENCIAL_OCULTA]`); validador pós-geração com fallback determinístico; `RemoteGatewayCopilotAdapter` travado localmente.
+   - **Privacidade entre Integrantes no Copiloto e Notificações (`D14`, `D15`)**: registros `private` nunca entram no contexto `shared` nem no contexto `personal` do cônjuge; prévias de notificação ocultam valores sensíveis na tela bloqueada.
+   - **Importadores & Backup (`D10`, `D11`, `D16`)**: bloqueio de extensões executáveis/macros (`.xlsm`, `.exe`, `vbaProject.bin`, `<script>`), limite de 2 MB, sanitização de injeção em CSV/OFX/XLSX, exportação SHA-256 JSON + CSV e validação isolada de restauração em sandbox (`Dry-Run`).

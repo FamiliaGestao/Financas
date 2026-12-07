@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isAutomatedTestEnvironment } from "@/repositories/runtime-mode";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   createIncomeSourceService,
@@ -11,6 +12,7 @@ import { apiErrorResponse } from "../_helpers";
 
 const onboardingSchema = z.object({
   action: z.enum(["save_step", "add_income_source", "load_demo", "reset_empty"]),
+  confirmDestructiveReset: z.boolean().optional(),
   householdName: z.string().optional(),
   stage: z.enum(["started", "income", "accounts", "expenses", "completed"]).optional(),
   essentialMonthlyEstimateInput: z.string().nullable().optional(),
@@ -35,11 +37,24 @@ export async function POST(request: NextRequest) {
   try {
     const body = onboardingSchema.parse(await request.json());
     if (body.action === "reset_empty") {
-      return NextResponse.json(resetToEmptyWorkspaceService(), { status: 200 });
+      if (!isAutomatedTestEnvironment()) {
+        await requireAuthenticatedUserId();
+      }
+      return NextResponse.json(
+        resetToEmptyWorkspaceService({
+          explicitUserConfirmation: body.confirmDestructiveReset,
+        }),
+        { status: 200 },
+      );
     }
     const sessionUserId = await requireAuthenticatedUserId();
     if (body.action === "load_demo") {
-      return NextResponse.json(loadDemoScenarioService(), { status: 200 });
+      return NextResponse.json(
+        loadDemoScenarioService({
+          explicitUserConfirmation: body.confirmDestructiveReset ?? true,
+        }),
+        { status: 200 },
+      );
     }
     if (body.action === "add_income_source") {
       if (!body.incomeSource) {

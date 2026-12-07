@@ -26,3 +26,9 @@ Todos os motores retornam `EngineResult<T>` com `meta` (`engineId`, `version`, `
 - **Backtesting (`bt-v1.0.0`)**: `runWalkForwardBacktest` (comparativo estrito fora da amostra entre `last_valid`, `mean`, `median`, `moving_average`, `ewma`).
 - **Educação Contextual (`edu-v1.0.0`)**: `buildContextualEducationCards`.
 - **Preparação Ciclo D (`copilot-prep-v1.0.0`)**: `VITA_COPILOT_TOOL_CONTRACTS`, `buildStructuredCopilotPayload`.
+
+## Ciclo D — Gate C+ & RC 1.0
+- **M10 — VITA Copilot (`faic-v1.0.0` / `copilot-tools-v1.0.0`)**: `runFinancialCopilot`, `DeterministicLocalCopilotProvider`, `RemoteGatewayCopilotAdapter`, `executeCopilotTool` (20 ferramentas Zod `z.strictObject`), `validateCopilotClaims`, `detectPromptInjection`, `sanitizeForExternalProvider`, `assertCopilotAuthorization`, `evaluateAndReserveQuota`, `buildDraftAction`, `validateDraftActionForApplication`.
+- **Importadores Avançados & Cupom Opcional (`imp-v2.0.0` / `rcpt-v1.0.0`)**: `validateUntrustedImportFile`, `parseOfxToRows`, `parseXlsxToCsvLines`, `previewAdvancedBankImport`, `normalizeReceiptUnit`, `parseReceiptItemsText`, `compareProductPricesSafely`.
+- **Notificações & Relatórios (`notif-v1.0.0` / `rep-v1.0.0`)**: `isWithinQuietHours`, `buildScopedNotifications`, `buildWeeklyFinancialSummary`, `buildIntelligentMonthlyReport`.
+- **Portabilidade & Ciclo E Prep (`bkp-v1.0.0` / `cycle-e-prep-v1.0.0`)**: `buildPortableJsonBackup`, `serializeBackupBundleJson`, `buildPortableCsvExport`, `validateAndRestoreBackupIsolated`, `evaluateCycleEReadiness`.

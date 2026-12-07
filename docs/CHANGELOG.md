@@ -1,5 +1,17 @@
 # Changelog — VITA Finance
 
+## [0.4.0] — Gate C+ | VITA Copilot | Release Candidate 1.0 — 2026-12-07
+
+### Adicionado
+- Tag de baseline `v0.3.0-intelligence-local` preservada no commit `b2bf7eb` e desenvolvimento no branch `feature/cycle-d-copilot`.
+- **Proteção Absoluta de `.vita-data/` (`D13`)**: `assertSafeLocalDataPath()` (`DATA_PROTECTION_ERROR`), isolamento completo de testes Vitest (`os.tmpdir()`) e Playwright (`.vita-test-e2e-data/`), e proteção explícita `confirmDestructiveReset` em `/api/onboarding`.
+- **Gate C+ Paridade Local/Remota (`D12`)**: Contrato `FinancialPersistenceContract` completo implementado em `LocalPersistenceRepository` e `SupabaseFinancialRepository`, além da migração incremental `20261207000004_vita_copilot_and_parity_schema.sql` (`FORCE RLS`, `ai_quota_configs`, `ai_usage_ledger`, `copilot_conversations`, `copilot_draft_actions`, `notifications`, `notification_preferences`, `receipt_items` e 3 RPCs `SECURITY DEFINER`: `vita_record_installment_purchase`, `vita_consume_ai_quota`, `vita_apply_draft_action`).
+- **M10 — VITA Financial AI Copilot (`faic-v1.0.0`, `D01`–`D09`, `D14`, `D17`–`D19`)**: 20 ferramentas read-only com `z.strictObject`, consentimento individual + familiar desligado por padrão, guarda contra prompt injection + minimização PII, validador pós-geração contra alucinações/troca de contexto, `DraftAction` com revalidação por `contextFingerprint`, cotas mensais e fallback determinístico offline (`DeterministicLocalCopilotProvider`; `RemoteGatewayCopilotAdapter` bloqueado localmente).
+- **Importadores Seguros (`D10`, `D11`)**: OFX (`FITID`), XLSX ZIP/XML sem macros (rejeita `.xlsm`/`.exe`/`vbaProject.bin`/`<script>` e >2 MB), mais módulo opcional `receipt_items` (`kg->g`, `l->ml`).
+- **Central de Notificações (`D15`), Relatórios & Backup (`D16`)**: Notificações por escopo com ocultação na tela bloqueada e horário silencioso, Resumo Semanal, Relatório Mensal Inteligente, backup portável SHA-256 JSON + CSV, validação isolada Dry-Run e contratos preparatórios do Ciclo E (`cycle-e-contracts.ts`).
+- **UI & APIs RC 1.0**: Rotas `/api/copilot`, `/api/notifications`, `/api/reports`, extensão segura de `/api/import-csv` e `/api/privacy`, abas `VITA Copilot` e `Resumo & Notificações` em `/inteligencia`, `/importacao`, `/configuracoes` e `AppShell` offline-aware.
+- **Testes**: 20 suítes Vitest (`78/78` aprovados), 4 suítes PGlite PostgreSQL 17 (`12/12` aprovados) e 4 suítes E2E Playwright desktop + mobile (`8/8` aprovados com `@axe-core/playwright`).
+
 ## [0.3.0] — Ciclo C (VITA INTELLIGENCE) — 2026-12-07
 
 ### Adicionado

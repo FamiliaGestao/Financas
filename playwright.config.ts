@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
@@ -32,5 +33,9 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/api/health",
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
+    env: {
+      VITA_TEST_MODE: "true",
+      VITA_DATA_DIR: path.resolve(process.cwd(), ".vita-test-e2e-data"),
+    },
   },
 });

@@ -1,9 +1,13 @@
 import type {
   Account,
+  AiQuotaConfig,
+  AiUsageLedgerEntry,
   Asset,
   AssetValuationRecord,
   Budget,
   Category,
+  CopilotConversation,
+  CopilotDraftAction,
   CreditCard,
   CreditCardStatement,
   CreditCardStatementPayment,
@@ -27,7 +31,10 @@ import type {
   LedgerJournalEntry,
   MerchantCategoryMapping,
   MonthlyClosure,
+  NotificationItem,
+  NotificationPreferences,
   PurchaseEvaluationRecord,
+  ReceiptItemRecord,
   RecommendationFeedbackRecord,
   RecommendationItem,
   RecurringTransaction,
@@ -99,5 +106,12 @@ export interface HouseholdDataset {
   recommendationFeedback: RecommendationFeedbackRecord[];
   financialMissions: FinancialMission[];
   intelligenceCache: Record<string, { fingerprint: string; computedAt: string; summaryHash: string }>;
+  aiQuotaConfig: AiQuotaConfig;
+  aiUsageLedger: AiUsageLedgerEntry[];
+  copilotConversations: CopilotConversation[];
+  copilotDraftActions: CopilotDraftAction[];
+  notifications: NotificationItem[];
+  notificationPreferences: NotificationPreferences[];
+  receiptItems: ReceiptItemRecord[];
   auditLogs: AuditLogRecord[];
 }

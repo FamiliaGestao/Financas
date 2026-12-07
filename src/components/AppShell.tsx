@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
   Target,
   Users,
+  WifiOff,
 } from "lucide-react";
 
 const PRIMARY_NAV = [
@@ -50,6 +52,18 @@ export function AppShell({
   onQuickEntry?: () => void;
 }) {
   const pathname = usePathname();
+  const isOffline = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("offline", onStoreChange);
+      window.addEventListener("online", onStoreChange);
+      return () => {
+        window.removeEventListener("offline", onStoreChange);
+        window.removeEventListener("online", onStoreChange);
+      };
+    },
+    () => !navigator.onLine,
+    () => false,
+  );
 
   return (
     <div className="min-h-screen bg-[var(--vita-canvas)] text-[var(--vita-text-primary)] lg:flex">
@@ -172,6 +186,18 @@ export function AppShell({
             </Link>
           </div>
         </header>
+
+        {isOffline ? (
+          <div
+            role="status"
+            className="mx-auto mt-3 flex w-full max-w-6xl items-center gap-2 rounded-2xl border border-[var(--vita-warning)]/40 bg-[var(--vita-warning)]/10 px-4 py-2 text-xs font-semibold text-[var(--vita-warning-text)] sm:px-6 lg:px-8"
+          >
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Modo offline detectado: apenas navegação em cache; nenhuma gravação financeira local em navegador foi ativada.
+            </span>
+          </div>
+        ) : null}
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           {children}

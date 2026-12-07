@@ -4,12 +4,20 @@ import { getSerializedIntelligenceOverview } from "@/services/intelligence-servi
 
 export const dynamic = "force-dynamic";
 
-export default async function InteligenciaPage() {
+export default async function InteligenciaPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   const userId = await requirePageSessionUserId();
+  const resolved = searchParams ? await searchParams : {};
+  const tabParam = resolved.tab;
+  const initialTab =
+    tabParam === "copilot" || tabParam === "reports" ? tabParam : undefined;
   const overview = getSerializedIntelligenceOverview({
     scope: "shared",
     sessionUserId: userId,
   });
 
-  return <InteligenciaClient initialData={overview} />;
+  return <InteligenciaClient initialData={overview} initialTab={initialTab} />;
 }

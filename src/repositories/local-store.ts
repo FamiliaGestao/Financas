@@ -3,13 +3,19 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/domain/categories";
 import type { Category } from "@/domain/types";
-import { assertLocalStoreAllowed } from "./runtime-mode";
+import {
+  assertLocalStoreAllowed,
+  assertSafeLocalDataPath,
+  isAutomatedTestEnvironment,
+  PersistenceConfigurationError,
+} from "./runtime-mode";
 import type { HouseholdDataset } from "./types";
 
 function getDataPaths() {
   const dir = process.env.VITA_DATA_DIR?.trim()
     ? path.resolve(process.env.VITA_DATA_DIR.trim())
     : path.resolve(process.cwd(), ".vita-data");
+  assertSafeLocalDataPath(dir);
   return { dir, file: path.join(dir, "household.json") };
 }
 
@@ -124,6 +130,21 @@ export function createEmptyDataset(): HouseholdDataset {
     recommendationFeedback: [],
     financialMissions: [],
     intelligenceCache: {},
+    aiQuotaConfig: {
+      householdId,
+      monthlyBudgetUsdMicros: 5_000_000n,
+      monthlyCallLimit: 250,
+      perOperationMaxTokens: 4096,
+      isEnabled: false,
+      familyConsentGranted: false,
+      updatedAt: "2026-12-07T00:00:00.000Z",
+    },
+    aiUsageLedger: [],
+    copilotConversations: [],
+    copilotDraftActions: [],
+    notifications: [],
+    notificationPreferences: [],
+    receiptItems: [],
     auditLogs: [],
   };
 }
@@ -155,6 +176,13 @@ function normalizeDataset(partial: Partial<HouseholdDataset>): HouseholdDataset 
     recommendationFeedback: partial.recommendationFeedback ?? [],
     financialMissions: partial.financialMissions ?? [],
     intelligenceCache: partial.intelligenceCache ?? {},
+    aiQuotaConfig: partial.aiQuotaConfig ?? base.aiQuotaConfig,
+    aiUsageLedger: partial.aiUsageLedger ?? [],
+    copilotConversations: partial.copilotConversations ?? [],
+    copilotDraftActions: partial.copilotDraftActions ?? [],
+    notifications: partial.notifications ?? [],
+    notificationPreferences: partial.notificationPreferences ?? [],
+    receiptItems: partial.receiptItems ?? [],
   };
 }
 
@@ -221,7 +249,28 @@ export function saveLocalDataset(dataset: HouseholdDataset): void {
   }
 }
 
-export function resetLocalDataset(): HouseholdDataset {
+export function assertDestructiveResetAuthorized(options?: {
+  explicitUserConfirmation?: boolean;
+}): void {
+  const { dir, file } = getDataPaths();
+  if (isAutomatedTestEnvironment()) {
+    // Em testes, assertSafeLocalDataPath já impediu uso de `.vita-data` real
+    return;
+  }
+  const isDefaultRealPath =
+    path.resolve(dir).toLowerCase() === path.resolve(process.cwd(), ".vita-data").toLowerCase();
+  if (isDefaultRealPath && fs.existsSync(/*turbopackIgnore: true*/ file)) {
+    if (!options?.explicitUserConfirmation) {
+      throw new PersistenceConfigurationError(
+        "DESTRUCTIVE_RESET_BLOCKED",
+        "Limpeza de dados locais reais exige confirmação explícita do usuário.",
+      );
+    }
+  }
+}
+
+export function resetLocalDataset(options?: { explicitUserConfirmation?: boolean }): HouseholdDataset {
+  assertDestructiveResetAuthorized(options);
   const empty = createEmptyDataset();
   saveLocalDataset(empty);
   return empty;

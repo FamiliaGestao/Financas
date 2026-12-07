@@ -988,8 +988,8 @@ export function updatePrivacySettingsService(input: {
   return { aiConsentEnabled: dataset.aiConsentEnabled };
 }
 
-export function loadDemoScenarioService() {
-  const dataset = resetLocalDataset();
+export function loadDemoScenarioService(options?: { explicitUserConfirmation?: boolean }) {
+  const dataset = resetLocalDataset(options);
   dataset.isDemoData = true;
   dataset.householdName = "Família Silva (Demonstração)";
   dataset.onboarding.stage = "completed";
@@ -1064,8 +1064,8 @@ export function loadDemoScenarioService() {
   return { ok: true, label: formatBrl(320000n) };
 }
 
-export function resetToEmptyWorkspaceService() {
-  resetLocalDataset();
+export function resetToEmptyWorkspaceService(options?: { explicitUserConfirmation?: boolean }) {
+  resetLocalDataset(options);
   return { ok: true };
 }
 

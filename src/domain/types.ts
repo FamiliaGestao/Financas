@@ -989,3 +989,286 @@ export interface StructuredCopilotPayload {
   engineVersions: Record<string, string>;
   calculationBreakdown: Array<{ label: string; value: string }>;
 }
+
+// =============================================================================
+// Ciclo D — VITA COPILOT, Notificações, Importadores Avançados & Backup
+// =============================================================================
+
+export type CopilotFactNature =
+  | "confirmed_fact"
+  | "estimate"
+  | "projection"
+  | "hypothesis"
+  | "recommendation";
+
+export interface CopilotFact {
+  factId: string;
+  label: string;
+  valueCents: Cents | null;
+  valueText: string;
+  unit: "BRL" | "percent" | "score" | "count" | "months" | "date" | "text";
+  period: string;
+  category: string | null;
+  nature: CopilotFactNature;
+  engineVersion: string;
+  sourceModule: string;
+}
+
+export type CopilotToolName =
+  | "getFinancialOverview"
+  | "getAccountBalances"
+  | "getSafeToSpend"
+  | "getMonthlyBudget"
+  | "getExpenseBreakdown"
+  | "getRecurringExpenses"
+  | "getCashFlowForecast"
+  | "getDebtAnalysis"
+  | "getSavingsOpportunities"
+  | "getFinancialHealth"
+  | "getFinancialGoals"
+  | "getCostOfLiving"
+  | "getWealthEvolution"
+  | "getFinancialPatterns"
+  | "getFinancialMissions"
+  | "getMonthlyClosure"
+  | "compareFinancialPeriods"
+  | "simulateFinancialDecision"
+  | "evaluatePurchase"
+  | "buildReverseFinancialPlan";
+
+export interface CopilotToolExecutionResult {
+  toolName: CopilotToolName;
+  version: string;
+  scope: "shared" | "personal";
+  dataOrigin: "ledger" | "planning" | "intelligence" | "simulation";
+  facts: CopilotFact[];
+  limitations: string[];
+  error?: string | null;
+}
+
+export interface ProviderPrivacyPolicy {
+  providerId: string;
+  zeroDataRetention: boolean;
+  noTraining: boolean;
+  logsDisabled: boolean;
+}
+
+export interface AiQuotaConfig {
+  householdId: string;
+  monthlyBudgetUsdMicros: bigint;
+  monthlyCallLimit: number;
+  perOperationMaxTokens: number;
+  isEnabled: boolean;
+  familyConsentGranted: boolean;
+  updatedAt: string;
+}
+
+export interface AiUsageLedgerEntry {
+  id: string;
+  householdId: string;
+  actorUserId: string;
+  model: string;
+  provider: string;
+  feature: string;
+  callsCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsdMicros: bigint;
+  billedCostUsdMicros: bigint | null;
+  usageMonth: string; // YYYY-MM
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+}
+
+export type DraftActionType =
+  | "budget_proposal"
+  | "category_rebalance"
+  | "expense_reduction_plan"
+  | "debt_payoff_plan"
+  | "reserve_plan"
+  | "goal_contribution_plan"
+  | "mission_activation";
+
+export interface CopilotDraftAction {
+  id: string;
+  householdId: string;
+  conversationId: string | null;
+  actionType: DraftActionType;
+  status: "pending" | "applied" | "rejected" | "expired" | "stale";
+  title: string;
+  currentState: Record<string, string | number | boolean | null>;
+  proposedChange: Record<string, string | number | boolean | null>;
+  justification: string;
+  estimatedImpactCents: Cents;
+  risks: string[];
+  assumptions: string[];
+  consequences: string[];
+  alternatives: string[];
+  contextFingerprint: string;
+  idempotencyKey: string;
+  expiresAt: string;
+  appliedBy?: string | null;
+  appliedAt?: string | null;
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+}
+
+export interface CopilotMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+  facts?: CopilotFact[];
+  toolsUsed?: CopilotToolName[];
+  validationFallbackApplied?: boolean;
+  limitations?: string[];
+  draftActionId?: string | null;
+}
+
+export interface CopilotConversation {
+  id: string;
+  householdId: string;
+  scope: "shared" | "personal";
+  title: string;
+  memoryEnabled: boolean;
+  messages: CopilotMessage[];
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NotificationEventType =
+  | "upcoming_due"
+  | "overdue_obligation"
+  | "cash_risk"
+  | "budget_near_limit"
+  | "card_statement"
+  | "goal_milestone"
+  | "mission_due"
+  | "savings_opportunity"
+  | "expense_creep"
+  | "monthly_closure";
+
+export interface NotificationItem {
+  id: string;
+  householdId: string;
+  eventType: NotificationEventType;
+  priority: "critical" | "high" | "medium" | "low";
+  title: string;
+  bodySafePreview: string; // nunca inclui valores sensíveis na tela bloqueada
+  bodyDetail: string;
+  dedupKey: string;
+  isRead: boolean;
+  isMuted: boolean;
+  visibility: Visibility;
+  ownerUserId: string;
+  createdAt: string;
+}
+
+export interface NotificationPreferences {
+  id: string;
+  householdId: string;
+  userId: string;
+  quietHoursStart: number; // 0..23
+  quietHoursEnd: number; // 0..23
+  frequency: "immediate" | "daily_digest" | "weekly_digest";
+  minPriority: "critical" | "high" | "medium" | "low";
+  hideAmountsOnLockScreen: boolean;
+  mutedEventTypes: NotificationEventType[];
+  updatedAt: string;
+}
+
+export interface ReceiptItemRecord {
+  id: string;
+  householdId: string;
+  transactionId?: string | null;
+  merchantNormalized: string;
+  productName: string;
+  quantity: number;
+  rawUnit: string;
+  normalizedUnit: "g" | "ml" | "un";
+  normalizedQuantity: number;
+  unitPriceCents: Cents;
+  totalPriceCents: Cents;
+  discountCents: Cents;
+  purchaseDate: string;
+  categoryId?: string | null;
+  visibility: Visibility;
+  ownerUserId: string;
+}
+
+export interface WeeklyFinancialSummary {
+  weekStart: string;
+  weekEnd: string;
+  safeToSpendMonthlyCents: Cents;
+  recentInflowsCents: Cents;
+  recentOutflowsCents: Cents;
+  upcomingDueCount: number;
+  upcomingDueTotalCents: Cents;
+  overdueCount: number;
+  riskSummary: string;
+  budgetUtilizationPercent: number | null;
+  topGoalProgressNote: string;
+  priorityOpportunityTitle: string | null;
+  priorityMissionTitle: string | null;
+  decisionsFocus: string[];
+}
+
+export interface IntelligentMonthlyReport {
+  cycleYear: number;
+  cycleMonth: number;
+  diagnosis: string;
+  historicalComparisonNote: string;
+  isComparablePeriod: boolean;
+  potentialSavingsMonthlyCents: Cents;
+  observedSavingsCents: Cents;
+  causalityCaveat: string;
+  acceptedRecommendationsCount: number;
+  completedMissionsCount: number;
+  netWorthCents: Cents;
+  totalDebtCents: Cents;
+  fhsScore: number | null;
+  forecastRecommendedMethod: string | null;
+  nextMonthSuggestedIncomeCents: Cents;
+  nextMonthSuggestedExpenseCeilingCents: Cents;
+}
+
+export type AdvancedImportFormat = "csv" | "ofx" | "xlsx" | "receipt_text";
+
+export interface BackupBundle {
+  schemaVersion: string;
+  exportedAt: string;
+  householdId: string;
+  householdName: string;
+  checksumSha256: string;
+  ledgerIntegrityCheckCents: string;
+  data: {
+    accounts: unknown[];
+    categories: unknown[];
+    creditCards: unknown[];
+    transactions: unknown[];
+    journalEntries: unknown[];
+    reserves: unknown[];
+    goals: unknown[];
+    budgets: unknown[];
+    debts: unknown[];
+    assets: unknown[];
+    monthlyClosures: unknown[];
+    financialPreferences: unknown[];
+  };
+}
+
+export interface CycleELongitudinalContract {
+  contractVersion: "cycle-e-prep-v1.0.0";
+  requiresRealHistoryMonths: number;
+  capabilities: Array<{
+    key: string;
+    ready: boolean;
+    prerequisite: string;
+  }>;
+  openFinanceConsentRequired: true;
+  predictiveAccuracyVerifiedInProd: false;
+}

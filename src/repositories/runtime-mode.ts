@@ -1,3 +1,5 @@
+import path from "node:path";
+
 export type PersistenceMode = "supabase" | "local";
 
 export class PersistenceConfigurationError extends Error {
@@ -18,6 +20,10 @@ export interface RuntimeEnvLike {
   VITA_ENV?: string;
   VITA_REQUIRE_REMOTE_DB?: string;
   VITA_DISABLE_LOCAL_DEV_AUTH?: string;
+  VITA_TEST_MODE?: string;
+  VITEST?: string;
+  VITA_DATA_DIR?: string;
+  NODE_ENV?: string;
 }
 
 export function isRemoteSupabaseConfigured(env: RuntimeEnvLike = process.env): boolean {
@@ -88,6 +94,29 @@ export function assertLocalDevAuthAllowed(env: RuntimeEnvLike = process.env): vo
     throw new PersistenceConfigurationError(
       "LOCAL_DEV_AUTH_FORBIDDEN",
       "Autenticação simulada ou troca livre de integrantes é proibida em ambiente remoto/produção.",
+    );
+  }
+}
+
+export function isAutomatedTestEnvironment(env: RuntimeEnvLike = process.env): boolean {
+  return env.VITEST === "true" || env.VITA_TEST_MODE === "true" || env.NODE_ENV === "test";
+}
+
+/**
+ * Proteção absoluta de dados locais reais (Seção 05 & Caso D13):
+ * rotinas de teste automatizado nunca podem ler, gravar ou excluir `.vita-data`.
+ */
+export function assertSafeLocalDataPath(
+  resolvedDir: string,
+  env: RuntimeEnvLike = process.env,
+  cwd: string = process.cwd(),
+): void {
+  const defaultRealDir = path.resolve(cwd, ".vita-data");
+  const normalizedTarget = path.resolve(resolvedDir);
+  if (isAutomatedTestEnvironment(env) && normalizedTarget.toLowerCase() === defaultRealDir.toLowerCase()) {
+    throw new PersistenceConfigurationError(
+      "DATA_PROTECTION_ERROR",
+      "Rotinas de teste automatizado não podem acessar ou excluir o diretório real .vita-data. Utilize VITA_DATA_DIR isolado.",
     );
   }
 }
