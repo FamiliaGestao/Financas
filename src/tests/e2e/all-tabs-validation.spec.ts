@@ -210,10 +210,10 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     await page.getByLabel("E-mail autorizado").fill("access-test@example.invalid");
     await page.getByLabel("Perfil",{exact:true}).selectOption("member");
     await page.getByRole("button",{name:"Criar convite"}).click();
-    await expect(page.getByRole("status")).toContainText("Integrante adicionado");
+    await expect(page.getByRole("status").filter({hasText:"Integrante adicionado"})).toBeVisible();
     await page.getByRole("button",{name:"Usuários",exact:true}).click();
     await page.getByRole("combobox",{name:"Perfil de Observador de teste"}).selectOption("viewer");
-    await expect(page.getByRole("status")).toContainText("Perfil atualizado");
+    await expect(page.getByRole("status").filter({hasText:"Perfil atualizado"})).toBeVisible();
     const updated=await (await page.request.get("/api/access")).json() as {members:Array<{id:string;userId:string;displayName:string;role:string}>};
     const target=updated.members.find(m=>m.displayName==="Observador de teste");
     expect(target?.role).toBe("viewer");

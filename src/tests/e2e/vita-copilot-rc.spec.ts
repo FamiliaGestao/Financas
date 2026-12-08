@@ -69,6 +69,7 @@ test.describe("VITA Finance Ciclo D — Gate C+ | VITA Copilot | Release Candida
     );
     expect(overflowDesktop).toBe(false);
 
+    await expect(page).toHaveTitle(/Stravix Finance/);
     const axeDesktop = await new AxeBuilder({ page }).analyze();
     const seriousDesktop = axeDesktop.violations.filter(
       (v) => v.impact === "critical" || v.impact === "serious",
@@ -179,6 +180,7 @@ test.describe("VITA Finance Ciclo D — Gate C+ | VITA Copilot | Release Candida
     );
     expect(overflowMobile).toBe(false);
 
+    await expect(page).toHaveTitle(/Stravix Finance/);
     const axeMobile = await new AxeBuilder({ page }).analyze();
     const seriousMobile = axeMobile.violations.filter(
       (v) => v.impact === "critical" || v.impact === "serious",
