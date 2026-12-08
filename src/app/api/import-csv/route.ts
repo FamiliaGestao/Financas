@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseReceiptItemsText, compareProductPricesSafely } from "@/engines/importer/receipt-items";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   previewAdvancedImportService,
@@ -75,12 +76,14 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      const saved = saveReceiptItemsService({
-        sessionUserId,
-        merchantName,
-        purchaseDate,
-        rawText,
-      });
+      const saved = await runWithHouseholdDataset(sessionUserId, () =>
+        saveReceiptItemsService({
+          sessionUserId,
+          merchantName,
+          purchaseDate,
+          rawText,
+        }),
+      );
       return NextResponse.json(saved, { status: 201 });
     }
 
@@ -99,13 +102,15 @@ export async function POST(request: NextRequest) {
       }
 
       const defaultFileName = format === "ofx" ? "extrato.ofx" : "planilha.xlsx";
-      const adv = previewAdvancedImportService({
-        sessionUserId,
-        format,
-        fileName: body.fileName ?? defaultFileName,
-        rawBytes,
-        accountId,
-      });
+      const adv = await runWithHouseholdDataset(sessionUserId, () =>
+        previewAdvancedImportService({
+          sessionUserId,
+          format,
+          fileName: body.fileName ?? defaultFileName,
+          rawBytes,
+          accountId,
+        }),
+      );
 
       if (!adv.safe || !adv.preview || !adv.normalizedCsv) {
         return NextResponse.json(
@@ -122,16 +127,16 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      return NextResponse.json(
+      const confirmed = await runWithHouseholdDataset(sessionUserId, () =>
         confirmCsvImportService({
           fileName: body.fileName ?? defaultFileName,
-          csvContent: adv.normalizedCsv,
+          csvContent: adv.normalizedCsv!,
           accountId,
           approvedAmbiguousRowIndices: body.approvedAmbiguousRowIndices,
           sessionUserId,
         }),
-        { status: 201 },
       );
+      return NextResponse.json(confirmed, { status: 201 });
     }
 
     // Fluxo CSV padrão (preservado integralmente do Ciclo B + segurança contra macros/injeção)
@@ -148,7 +153,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.action === "preview") {
-      return NextResponse.json(
+      const preview = await runWithHouseholdDataset(sessionUserId, () =>
         previewCsvImportService({
           csvContent,
           accountId,
@@ -156,9 +161,10 @@ export async function POST(request: NextRequest) {
           sessionUserId,
         }),
       );
+      return NextResponse.json(preview);
     }
 
-    return NextResponse.json(
+    const confirmed = await runWithHouseholdDataset(sessionUserId, () =>
       confirmCsvImportService({
         fileName: body.fileName ?? "extrato.csv",
         csvContent,
@@ -167,8 +173,8 @@ export async function POST(request: NextRequest) {
         approvedAmbiguousRowIndices: body.approvedAmbiguousRowIndices,
         sessionUserId,
       }),
-      { status: 201 },
     );
+    return NextResponse.json(confirmed, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);
   }

@@ -1,4 +1,5 @@
 import { InteligenciaClient } from "@/features/inteligencia/InteligenciaClient";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requirePageSessionUserId } from "@/security/page-guard";
 import { getSerializedIntelligenceOverview } from "@/services/intelligence-service";
 
@@ -14,10 +15,12 @@ export default async function InteligenciaPage({
   const tabParam = resolved.tab;
   const initialTab =
     tabParam === "copilot" || tabParam === "reports" ? tabParam : undefined;
-  const overview = getSerializedIntelligenceOverview({
-    scope: "shared",
-    sessionUserId: userId,
-  });
+  const overview = await runWithHouseholdDataset(userId, () =>
+    getSerializedIntelligenceOverview({
+      scope: "shared",
+      sessionUserId: userId,
+    }),
+  );
 
   return <InteligenciaClient initialData={overview} initialTab={initialTab} />;
 }

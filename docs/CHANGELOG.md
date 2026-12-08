@@ -1,5 +1,35 @@
 # Changelog — VITA Finance
 
+## [1.0.0] — Release Oficial de Produção (Go-Live V4.1) — 2026-12-07
+
+### Adicionado e Consolidado (Feature Freeze)
+- **Autenticação Completa & Callback (`/auth/callback`, `/login`)**:
+  - Rota [`/auth/callback`](../src/app/auth/callback/route.ts) suportando troca PKCE (`code`), OTP (`token_hash`/`type`), recuperação de senha (`/login?mode=recovery`) e validação estrita de redirecionamento interno.
+  - Fluxo completo em `LoginClient.tsx` (`signUp` com `emailRedirectTo`, `resetPasswordForEmail`, formulário de nova senha em recuperação e tratamento de erro de callback).
+- **Migração `20261207000006_vita_atomic_sync_and_concurrency.sql` & Consistência UUID**:
+  - RPC `SECURITY DEFINER` `public.vita_commit_financial_unit(p_household_id, p_payload)` para commit ACID de unidades financeiras (contas, cartões, faturas com acumulação atômica de deltas `FOR UPDATE`, lançamentos/estornos, transações, parcelas, pagamentos e amortizações de dívida).
+  - Controle Otimista de Concorrência (`CONCURRENT_MODIFICATION_CONFLICT` → HTTP `409`) e substituição de IDs prefixados nos serviços por UUIDs RFC-4122 nativos.
+- **Restauração Efetiva em Banco Descartável PG17 & Concorrência**:
+  - Novas suítes SQL `cycle_release_v1_atomic_concurrency.test.ts` e `backup_disposable_db_restore.test.ts` totalizando 7 suítes SQL (`17/17`) e 21 suítes Vitest (`80/80`).
+- **Health Check V1.0.0**: `/api/health` reportando `version: "1.0.0"`, `cycle: "v1.0.0"` e `persistenceMode: "supabase"`.
+
+## [1.0.0-rc] — Final Release Gate | Production Readiness — 2026-12-07
+
+### Adicionado e Consolidado (Feature Freeze)
+- **Branch de Release Candidate**: `release/v1.0.0` criado preservando integralmente `.vita-data/household.json` e as migrações `000001`–`000004`.
+- **Migração Incremental `20261207000005_vita_release_hardening.sql`**:
+  - Endurecimento `SET search_path = ''` em triggers `vita_private`, desdobramento de políticas RLS `FOR ALL`, colunas de onboarding em `households`, tabela `household_invitations` com `FORCE RLS`, RPCs `vita_bootstrap_user_household`, `vita_accept_household_invite` e `vita_update_member_role`, e bucket privado `vita-receipts`.
+  - Aplicada no Supabase pessoal `wckltbpgxcncpvqmpidy` com **0 erros** e **0 avisos** críticos/médios no `db advisors`.
+- **Paridade Remota Integral de Páginas & APIs**:
+  - Criados `src/repositories/request-dataset-context.ts` (`runWithHouseholdDataset`) e `src/repositories/supabase-dataset-adapter.ts` com codec determinístico de UUIDs e despacho transacional às RPCs `SECURITY DEFINER`, conectando todas as 12 páginas App Router autenticadas e 18 APIs autenticadas ao PostgreSQL sem fallback silencioso (`D12`).
+- **Autenticação Real, Convites, Backup Descartável & CI/CD**:
+  - `LoginClient.tsx` e `/api/auth` atualizados com Supabase Auth real (Entrar, Criar conta, Recuperar senha e `signOut()`).
+  - `/api/household` (`GET`/`POST`/`PATCH`) e `FamiliaClient.tsx` atualizados para geração/aceite de convites, mudança de papel e revogação de acesso.
+  - `executeDisposableBackupRestore()` adicionado em `src/engines/backup/portability.ts` e exposto em `POST /api/privacy` (`verify_disposable_restore`).
+  - `/api/health` atualizado com `version: "1.0.0-rc"` e `persistenceMode`.
+  - Pipeline CI criado em `.github/workflows/ci.yml` e documentação completa de auditoria/runbook adicionada em `docs/FUNCTIONAL_AUDIT_V1.md` e `docs/PRODUCTION_RUNBOOK.md`.
+- **Validação**: 21 suítes Vitest (`80/80`, `96,95%` statements, `98,37%` lines), 5 suítes SQL PGlite (`14/14`), homologação remota multi-família no PostgreSQL 17 hospedado (`wckltbpgxcncpvqmpidy`), build Next.js e suíte E2E Playwright.
+
 ## [0.4.0] — Gate C+ | VITA Copilot | Release Candidate 1.0 — 2026-12-07
 
 ### Adicionado

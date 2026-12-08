@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import { evaluatePurchaseService, runWhatIfService } from "@/services/planning-service";
 import { apiErrorResponse } from "../_helpers";
@@ -40,10 +41,12 @@ export async function POST(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = simulatorSchema.parse(await request.json());
-    if (body.mode === "what_if") {
-      return NextResponse.json(runWhatIfService({ ...body, sessionUserId }));
-    }
-    return NextResponse.json(evaluatePurchaseService({ ...body, sessionUserId }));
+    return await runWithHouseholdDataset(sessionUserId, () => {
+      if (body.mode === "what_if") {
+        return NextResponse.json(runWhatIfService({ ...body, sessionUserId }));
+      }
+      return NextResponse.json(evaluatePurchaseService({ ...body, sessionUserId }));
+    });
   } catch (err) {
     return apiErrorResponse(err);
   }

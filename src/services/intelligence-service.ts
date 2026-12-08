@@ -372,7 +372,7 @@ function computeScopedIntelligenceInternal(params: {
       );
       if (existingPrefIdx === -1 && topCat) {
         const pref: FinancialPreference = {
-          id: `pref-${crypto.randomUUID()}`,
+          id: crypto.randomUUID(),
           householdId: ctx.householdId,
           preferenceKey: inferredKey,
           preferenceValue: `Categoria predominante: ${topCat.name}`,
@@ -784,7 +784,7 @@ export function respondToDetectedRecurrenceService(input: {
 
   pattern.confirmationStatus = input.action;
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: `intelligence.recurrence_${input.action}`,
@@ -823,7 +823,7 @@ export function submitRecommendationFeedbackService(input: {
   }
 
   dataset.recommendationFeedback.push({
-    id: `fb-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     recommendationId: rec.id,
     action: input.action,
@@ -861,7 +861,7 @@ export function submitRecommendationFeedbackService(input: {
   }
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: `intelligence.recommendation_${input.action}`,
@@ -905,7 +905,7 @@ export function activateMissionFromRecommendationService(input: {
   );
 
   const mission = createMissionFromRecommendation({
-    id: `mis-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     recommendation: rec,
     existingMissions: contextMissions,
     today,
@@ -919,7 +919,7 @@ export function activateMissionFromRecommendationService(input: {
   rec.status = "in_progress";
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "intelligence.mission_activated",
@@ -962,7 +962,7 @@ export function completeFinancialMissionService(input: {
   const { updatedMission, initialVerification } = completeMissionRecord({
     mission,
     today,
-    verificationId: `sav-${crypto.randomUUID()}`,
+    verificationId: crypto.randomUUID(),
     linkedOpportunityId: rec?.linkedOpportunityId ?? null,
   });
 
@@ -970,7 +970,7 @@ export function completeFinancialMissionService(input: {
   dataset.savingsResults.push(initialVerification);
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "intelligence.mission_completed_pending_verification",
@@ -1053,7 +1053,7 @@ export function runSavingsVerificationService(input: {
   ).length;
 
   const result = verifySavingsResult({
-    id: `sav-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     opportunity: opp,
     missionId: input.missionId ?? null,
@@ -1119,7 +1119,7 @@ export function saveMerchantCategoryCorrectionService(input: {
     existing.updatedAt = now;
   } else {
     dataset.merchantCategoryMappings.push({
-      id: `map-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       normalizedMerchant: normalized,
       categoryId: input.categoryId,
@@ -1168,7 +1168,7 @@ export function saveFinancialPreferenceService(input: {
     existing.updatedAt = now;
   } else {
     dataset.financialPreferences.push({
-      id: `pref-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       preferenceKey: input.preferenceKey,
       preferenceValue: input.preferenceValue,

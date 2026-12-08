@@ -428,7 +428,7 @@ export function createOrUpdateBudgetService(input: {
     }
   }
 
-  const budgetId = `bud-${crypto.randomUUID()}`;
+  const budgetId = crypto.randomUUID();
   const now = new Date().toISOString();
   const budget: Budget = {
     id: budgetId,
@@ -442,7 +442,7 @@ export function createOrUpdateBudgetService(input: {
     plannedIncomeCents: parseBrlToCents(input.plannedIncomeInput),
     safetyMarginCents: input.safetyMarginInput ? parseBrlToCents(input.safetyMarginInput) : 0n,
     categories: input.envelopes.map((e) => ({
-      id: `bc-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       categoryId: e.categoryId,
       envelopeName: e.envelopeName.trim(),
       plannedCents: parseBrlToCents(e.plannedInput),
@@ -502,7 +502,7 @@ export function addSeasonalEventService(input: {
 
   const expectedAmountCents = parseBrlToCents(input.expectedAmountInput);
   const monthlyProvisionCents = divideAndRound(expectedAmountCents, 12n, "HALF_UP");
-  const id = `seas-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
 
   dataset.seasonalEvents.push({
     id,
@@ -570,7 +570,7 @@ export function createDebtService(input: {
   const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
-  const id = `debt-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   dataset.debts.push({
     id,
     householdId: dataset.householdId,
@@ -625,7 +625,7 @@ export function payDebtService(input: {
       assetAccountId: account.ledgerAccountId,
     });
     const je = buildDoubleEntry({
-      id: `je-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       entryDate: input.paymentDate,
       description: `Amortização principal — ${debt.creditor}`,
@@ -640,7 +640,7 @@ export function payDebtService(input: {
     jeId = je.id;
 
     dataset.transactions.push({
-      id: `tx-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       kind: "debt_principal",
       status: "posted",
@@ -675,7 +675,7 @@ export function payDebtService(input: {
       assetAccountId: account.ledgerAccountId,
     });
     const jeInt = buildDoubleEntry({
-      id: `je-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       entryDate: input.paymentDate,
       description: `Juros/Encargos — ${debt.creditor}`,
@@ -689,7 +689,7 @@ export function payDebtService(input: {
     dataset.journalEntries.push(jeInt);
 
     dataset.transactions.push({
-      id: `tx-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       kind: "fee_or_interest",
       status: "posted",
@@ -710,7 +710,7 @@ export function payDebtService(input: {
   }
 
   dataset.debtPayments.push({
-    id: `dp-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     debtId: debt.id,
     accountId: account.id,
@@ -737,7 +737,7 @@ export function createReserveService(input: {
   const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
-  const id = `res-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   dataset.reserves.push({
     id,
     householdId: dataset.householdId,
@@ -766,7 +766,7 @@ export function createGoalService(input: {
   const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
-  const id = `goal-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   dataset.goals.push({
     id,
     householdId: dataset.householdId,
@@ -886,7 +886,7 @@ export function createAssetService(input: {
   const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
-  const id = `asset-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   const valuationCents = parseBrlToCents(input.valuationInput);
   dataset.assets.push({
     id,
@@ -904,7 +904,7 @@ export function createAssetService(input: {
   });
 
   dataset.assetValuations.push({
-    id: `av-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     assetId: id,
     valuationCents,
@@ -1008,7 +1008,7 @@ export function runWhatIfService(input: {
   if (input.saveScenario) {
     if (!canWriteRole(state.ctx.role)) throw new Error("AUTH_FORBIDDEN");
     state.dataset.simulationScenarios.push({
-      id: `sim-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: state.dataset.householdId,
       name: input.name.trim(),
       scenarioType: input.scenarioType,
@@ -1102,7 +1102,7 @@ export function evaluatePurchaseService(input: {
 
   if (canWriteRole(state.ctx.role)) {
     state.dataset.purchaseEvaluations.push({
-      id: `pe-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: state.dataset.householdId,
       itemName: evalResult.data.itemName,
       amountCents,
@@ -1212,7 +1212,7 @@ export function confirmCsvImportService(input: {
     });
 
     const je = buildDoubleEntry({
-      id: `je-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: state.dataset.householdId,
       entryDate: row.dateIso,
       description: row.description,
@@ -1227,7 +1227,7 @@ export function confirmCsvImportService(input: {
     state.dataset.journalEntries.push(je);
 
     state.dataset.transactions.push({
-      id: `tx-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: state.dataset.householdId,
       idempotencyKey,
       kind: row.kind,
@@ -1249,7 +1249,7 @@ export function confirmCsvImportService(input: {
     importedRows += 1;
   }
 
-  const batchId = `imp-${crypto.randomUUID()}`;
+  const batchId = crypto.randomUUID();
   state.dataset.importBatches.push({
     id: batchId,
     householdId: state.dataset.householdId,
@@ -1339,7 +1339,7 @@ export function closeMonthlyCycleService(input: {
   );
   const nextVersion = existingVersions.reduce((m, c) => Math.max(m, c.version), 0) + 1;
 
-  const id = `cls-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   const nowIso = new Date().toISOString();
   state.dataset.monthlyClosures.push({
     id,
@@ -1360,7 +1360,7 @@ export function closeMonthlyCycleService(input: {
 
   // Preparação Ciclo C: grava snapshot histórico previsto vs realizado
   state.dataset.financialSnapshots.push({
-    id: `snap-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: state.dataset.householdId,
     snapshotDate: state.today,
     periodYear: input.cycleYear,
@@ -1405,7 +1405,7 @@ export function reopenMonthlyClosureService(input: {
   Object.assign(target, reopened);
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     actorUserId: ctx.userId,
     action: "closure.reopen",

@@ -174,3 +174,86 @@ export function validateAndRestoreBackupIsolated(rawJson: string): BackupValidat
     errors,
   };
 }
+
+export interface DisposableRestoreResult extends BackupValidationReport {
+  referentialIntegrityOk: boolean;
+  netLedgerCheckCents: string;
+  householdName: string | null;
+}
+
+/**
+ * Executa restauração descartável completa em memória isolada (V4.0 Release Gate):
+ * valida checksum, partidas dobradas e integridade referencial de todas as coleções
+ * sem alterar `.vita-data` nem a base remota.
+ */
+export function executeDisposableBackupRestore(rawJson: string): DisposableRestoreResult {
+  const baseReport = validateAndRestoreBackupIsolated(rawJson);
+  if (!baseReport.valid) {
+    return {
+      ...baseReport,
+      referentialIntegrityOk: false,
+      netLedgerCheckCents: "0",
+      householdName: null,
+    };
+  }
+
+  const parsed = JSON.parse(rawJson, (_k, v) => {
+    if (
+      v &&
+      typeof v === "object" &&
+      "__vitaBigInt" in v &&
+      typeof (v as { __vitaBigInt: unknown }).__vitaBigInt === "string"
+    ) {
+      return BigInt((v as { __vitaBigInt: string }).__vitaBigInt);
+    }
+    return v;
+  }) as BackupBundle;
+
+  const accountIds = new Set(
+    ((parsed.data.accounts ?? []) as Array<{ id: string }>).map((a) => a.id),
+  );
+  const cardIds = new Set(
+    ((parsed.data.creditCards ?? []) as Array<{ id: string }>).map((c) => c.id),
+  );
+  const categoryIds = new Set(
+    ((parsed.data.categories ?? []) as Array<{ id: string }>).map((c) => c.id),
+  );
+  const transactions = (parsed.data.transactions ?? []) as Array<{
+    id: string;
+    accountId?: string | null;
+    creditCardId?: string | null;
+    categoryId?: string | null;
+  }>;
+
+  const errors = [...baseReport.errors];
+  for (const tx of transactions) {
+    if (tx.accountId && !accountIds.has(tx.accountId)) {
+      errors.push(`BACKUP_REF_ERROR: transação ${tx.id} referencia conta ausente ${tx.accountId}.`);
+    }
+    if (tx.creditCardId && !cardIds.has(tx.creditCardId)) {
+      errors.push(`BACKUP_REF_ERROR: transação ${tx.id} referencia cartão ausente ${tx.creditCardId}.`);
+    }
+    if (tx.categoryId && categoryIds.size > 0 && !categoryIds.has(tx.categoryId)) {
+      errors.push(`BACKUP_REF_ERROR: transação ${tx.id} referencia categoria ausente ${tx.categoryId}.`);
+    }
+  }
+
+  const journalEntries = (parsed.data.journalEntries ?? []) as Array<{
+    postings?: Array<{ amountCents: bigint | string | number }>;
+  }>;
+  const netLedgerCheck = journalEntries.reduce(
+    (sum, je) => sum + (je.postings ?? []).reduce((s, p) => s + BigInt(p.amountCents), 0n),
+    0n,
+  );
+
+  return {
+    valid: errors.length === 0 && netLedgerCheck === 0n,
+    checksumMatch: baseReport.checksumMatch,
+    ledgerBalanced: baseReport.ledgerBalanced && netLedgerCheck === 0n,
+    referentialIntegrityOk: errors.length === 0,
+    netLedgerCheckCents: netLedgerCheck.toString(),
+    householdName: parsed.householdName ?? null,
+    counts: baseReport.counts,
+    errors,
+  };
+}

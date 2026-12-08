@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/AppShell";
 import { DataNatureBadge } from "@/components/DataNatureBadge";
 import { formatCentsStrBrl, formatIsoDatePtBr } from "@/lib/format";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requirePageSessionUserId } from "@/security/page-guard";
 import { getSerializedDashboard } from "@/services/financial-service";
 
@@ -8,7 +9,9 @@ export const dynamic = "force-dynamic";
 
 export default async function CalendarioPage() {
   const userId = await requirePageSessionUserId();
-  const data = getSerializedDashboard(undefined, userId);
+  const data = await runWithHouseholdDataset(userId, () =>
+    getSerializedDashboard(undefined, userId),
+  );
 
   return (
     <AppShell householdName={data.householdName} isDemoData={data.isDemoData}>

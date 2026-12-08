@@ -7,35 +7,37 @@
    - SHA-256: `45BFA107C7B3FDB5B21BA73292ADA66126C98F029289FC16FCD3189783A47C96`
 2. **Ciclo B (Preservada integralmente)**:
    - Arquivo: [`supabase/migrations/20261207000002_vita_planning_schema.sql`](../supabase/migrations/20261207000002_vita_planning_schema.sql)
-   - SHA-256: `B823C66D5211ED841877CF5554D59918DF8362251959EBB07E9205B8FF0F349F`
-3. **Ciclo C (Incremental)**:
+   - SHA-256: `3928CE9066CA0EC70E616AFCD7907F5385E4DA4040F21BB5A2A32202B49602B9`
+3. **Ciclo C (Preservada integralmente)**:
    - Arquivo: [`supabase/migrations/20261207000003_vita_intelligence_schema.sql`](../supabase/migrations/20261207000003_vita_intelligence_schema.sql)
-   - SHA-256: `0EAA9719D4A832DBC3F75A955678B408AD1C10709C0037F1A92B54FB78FF393A`
-4. **Ciclo D + Gate C+ (Incremental)**:
+   - SHA-256: `B05E71C4190FCE55755106D2D175E9E7BC445C797D442D0897573102C53EB754`
+4. **Ciclo D + Gate C+ (Preservada integralmente)**:
    - Arquivo: [`supabase/migrations/20261207000004_vita_copilot_and_parity_schema.sql`](../supabase/migrations/20261207000004_vita_copilot_and_parity_schema.sql)
-   - SHA-256: `B9FD8B6A884930E2B2843841526512CC2795D9F120DAE48FB6D1812AB0DC0096`
+   - SHA-256: `D71F7CDF30D947D371AC29ECCBB27E90FA79CF047FE19CB7F6B5E6599B69EE60`
+5. **Release V1.0.0 Hardening (Incremental V4.0 — Aplicada em `wckltbpgxcncpvqmpidy`)**:
+   - Arquivo: [`supabase/migrations/20261207000005_vita_release_hardening.sql`](../supabase/migrations/20261207000005_vita_release_hardening.sql)
+   - SHA-256: `279850A74F011C274D01D54E90264191330C0DD4811D5AD24C0F9548C4439573`
+6. **Release V1.0.0 Atomic Sync & Concurrency (Incremental V4.1 — Aplicada em `wckltbpgxcncpvqmpidy`)**:
+   - Arquivo: [`supabase/migrations/20261207000006_vita_atomic_sync_and_concurrency.sql`](../supabase/migrations/20261207000006_vita_atomic_sync_and_concurrency.sql)
+   - SHA-256: `2D12E8A006763792001262CAF76484D201A0A9C9459CC25A41C6FC36D3A4EB95`
 
-## Entidades & RPCs Adicionadas no Ciclo D + Gate C+
-- **7 Novas Tabelas (`FORCE ROW LEVEL SECURITY` + `guard_ownership_columns()`)**: `ai_quota_configs`, `ai_usage_ledger`, `copilot_conversations` (`messages` JSONB), `copilot_draft_actions`, `notifications`, `notification_preferences` e `receipt_items`.
-- **3 RPCs Transacionais `SECURITY DEFINER`**: `vita_record_installment_purchase`, `vita_consume_ai_quota` (`FOR UPDATE`) e `vita_apply_draft_action` (revalidação de `context_fingerprint` e `status`).
+## Entidades, Atomicidade & Concorrência Adicionadas para V1.0.0 (`000005` + `000006`)
 
-Ver matriz completa de 12 colunas em [`docs/PERSISTENCE_PARITY.md`](PERSISTENCE_PARITY.md).
+- **Hardening de Segurança & Advisors Supabase (`000005`)**:
+  - `SET search_path = ''` garantido nas funções de trigger `vita_private.touch_updated_at()`, `vita_private.prevent_posted_ledger_mutation()` e `vita_private.guard_ownership_columns()`.
+  - Desdobramento de políticas `FOR ALL` em políticas explícitas (`INSERT`, `UPDATE`, `DELETE`) em `credit_card_cycle_overrides`, `budget_categories`, `seasonal_events` e `financial_preferences` (eliminando avisos `multiple_permissive_policies`).
+  - Advisors remotos executados com **0 erros** e **0 avisos** de `function_search_path_mutable` ou `multiple_permissive_policies`.
+- **Onboarding, Convites e Gestão de Papéis (`000005`)**:
+  - Colunas de onboarding adicionadas em `public.households` (`essential_monthly_estimate_cents`, `essential_data_status`, `desired_standard_monthly_cents`, `has_confirmed_no_debts`).
+  - Nova tabela `public.household_invitations` com `ENABLE + FORCE ROW LEVEL SECURITY`.
+  - 3 novas RPCs `SECURITY DEFINER`: `vita_bootstrap_user_household`, `vita_accept_household_invite` e `vita_update_member_role`.
+  - Bucket privado `vita-receipts` provisionado condicionalmente no `storage` com políticas restritas ao membro do domicílio.
+- **Commit Atômico & Controle de Concorrência (`000006`)**:
+  - RPC `SECURITY DEFINER` `public.vita_commit_financial_unit(p_household_id uuid, p_payload jsonb)` consolidando contas contábeis, contas financeiras (OCC em `expected_reconciled_balance_cents`), cartões, faturas (acumulação atômica de deltas `FOR UPDATE`), lançamentos/estornos contábeis, transações, parcelas, pagamentos e amortizações de dívida em **uma única transação ACID**.
+  - Entidades geradas nos serviços usam UUID RFC-4122 nativo (`crypto.randomUUID()`), alinhando IDs retornados pelas APIs aos IDs reais no PostgreSQL.
 
-## Entidades Adicionadas / Evoluídas no Ciclo C
+## Ligação Completa de Serviços ao Supabase (`request-dataset-context` + `supabase-dataset-adapter`)
 
-- **Evolução de tabelas existentes (sem duplicação)**: `financial_preferences` (`scope_type`, `confidence_status`, `is_inferred`, `is_protected_override`, `corrected_by`, `evidence`) e `financial_snapshots` (`data_quality_summary`, `maturity_levels`, `fhs_version`, `source_reference`).
-- **Novas tabelas**: `financial_patterns` (com `UNIQUE (household_id, visibility, owner_user_id, idempotency_key)`), `merchant_category_mappings`, `data_quality_assessments`, `financial_forecasts`, `financial_health_scores` (`UNIQUE` por `engine_version`), `savings_opportunities` (com `overlap_group_id` e `idempotency_key`), `recommendations` (com `dedup_key`), `recommendation_feedback`, `financial_missions` e `savings_results`.
+- **Bridge Transacional por Requisição**: `runWithHouseholdDataset(userId, fn)` (`src/repositories/request-dataset-context.ts`) injeta o estado completo do domicílio via RLS (`supabase-dataset-adapter.ts`) no `AsyncLocalStorage`, delegando gravações contábeis e sensíveis exclusivamente às RPCs `SECURITY DEFINER` e mantendo 100% de compatibilidade com os 14 motores financeiros sem fallback silencioso para disco (`D12`).
 
-Todas as tabelas aplicam FKs compostas `(household_id, id)` anti cross-tenant, `ENABLE + FORCE ROW LEVEL SECURITY`, triggers `vita_private.guard_ownership_columns()`, `GRANT` mínimo `TO authenticated` e políticas explícitas usando `(SELECT auth.uid())`.
-
-## Matriz de Paridade de Persistência Local vs Remota
-
-| Domínio / Capacidade | `LocalStore` (`.vita-data`) | `SupabaseRepository` / Schema SQL | Estado Real |
-|---|---|---|---|
-| Resolução estrita de modo (`runtime-mode.ts`) | Permitido apenas em dev local | Bloqueia fallback silencioso em prod/Vercel | **Implementado e testado** |
-| Ledger (`vita_post_journal_entry`, estorno, saldos `v_account_balances`) | CRUD + ledger em JSON BigInt | RPCs `SECURITY DEFINER` + View `security_invoker` | **SQL testado · Remoto pronto p/ uso** |
-| Alocação concorrente Reserva → Meta | Atômico síncrono no dataset | `vita_allocate_reserve_to_goal` (`FOR UPDATE`) | **SQL testado · Remoto pronto p/ uso** |
-| Contas, Cartões, Transações, Recorrências | 100% operacional via APIs | Schema `000001` + RLS completo; leitura via serviços usa `LocalStore` em modo local | **Schema completo · CRUD remoto pendente de ligação de serviços** |
-| Planejamento Ciclo B (Orçamentos, Dívidas, Metas, Patrimônio, Simulador, CSV, Fechamento) | 100% operacional via `PlanningService` | Schema `000002` + RLS testado em PGlite; serviços aguardam projeto Supabase pessoal para ligação direta | **Schema completo · Local operacional** |
-| Memória Financeira, FHS e Feedback (Ciclo C) | 100% operacional via `IntelligenceService` | Schema `000003` + métodos tipados (`fetchFinancialPreferences`, `upsertFinancialPreference`, `saveFinancialHealthScore`, `saveRecommendationFeedback`) | **Schema + repositório tipado prontos · Aguardando projeto Supabase pessoal** |
-| Padrões, Oportunidades, Missões, Backtesting e Verificação (Ciclo C) | 100% operacional via `IntelligenceService` | Schema `000003` + RLS testado em PGlite; ligação direta dos demais repositórios planejada na homologação remota | **Schema completo · Local operacional** |
+Ver matriz completa de paridade em [`docs/PERSISTENCE_PARITY.md`](PERSISTENCE_PARITY.md).

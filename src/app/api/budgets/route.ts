@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import type { ForecastHorizonDays, ForecastScenario } from "@/engines/cffe/cash-flow";
+import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   addSeasonalEventService,
@@ -55,7 +56,9 @@ export async function GET(request: NextRequest) {
     const validHorizons = new Set([7, 30, 60, 90, 180, 365]);
     const horizonDays = (validHorizons.has(horizonParam) ? horizonParam : 30) as ForecastHorizonDays;
     const scenario = (request.nextUrl.searchParams.get("scenario") ?? "realistic") as ForecastScenario;
-    const overview = getPlanningOverview({ sessionUserId, horizonDays, scenario });
+    const overview = await runWithHouseholdDataset(sessionUserId, () =>
+      getPlanningOverview({ sessionUserId, horizonDays, scenario }),
+    );
     return NextResponse.json(overview, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return apiErrorResponse(err, 500);
@@ -67,36 +70,38 @@ export async function POST(request: NextRequest) {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = createBudgetSchema.parse(await request.json());
 
-    if (body.action === "add_seasonal" && body.seasonal) {
-      return NextResponse.json(
-        addSeasonalEventService({ ...body.seasonal, sessionUserId }),
-        { status: 201 },
-      );
-    }
+    return await runWithHouseholdDataset(sessionUserId, () => {
+      if (body.action === "add_seasonal" && body.seasonal) {
+        return NextResponse.json(
+          addSeasonalEventService({ ...body.seasonal, sessionUserId }),
+          { status: 201 },
+        );
+      }
 
-    if (body.action === "propose") {
-      return NextResponse.json(
-        proposeAdaptiveBudgetService({
-          expectedMonthlyIncomeInput: body.plannedIncomeInput ?? "0",
-          sessionUserId,
-        }),
-        { status: 200 },
-      );
-    }
+      if (body.action === "propose") {
+        return NextResponse.json(
+          proposeAdaptiveBudgetService({
+            expectedMonthlyIncomeInput: body.plannedIncomeInput ?? "0",
+            sessionUserId,
+          }),
+          { status: 200 },
+        );
+      }
 
-    const now = new Date();
-    const result = createOrUpdateBudgetService({
-      name: body.name ?? "Orçamento Mensal",
-      periodType: body.periodType ?? "monthly",
-      periodYear: body.periodYear ?? now.getUTCFullYear(),
-      periodMonth: body.periodMonth === undefined ? now.getUTCMonth() + 1 : body.periodMonth,
-      plannedIncomeInput: body.plannedIncomeInput ?? "0",
-      safetyMarginInput: body.safetyMarginInput,
-      approveImmediately: body.approveImmediately,
-      envelopes: body.envelopes ?? [],
-      sessionUserId,
+      const now = new Date();
+      const result = createOrUpdateBudgetService({
+        name: body.name ?? "Orçamento Mensal",
+        periodType: body.periodType ?? "monthly",
+        periodYear: body.periodYear ?? now.getUTCFullYear(),
+        periodMonth: body.periodMonth === undefined ? now.getUTCMonth() + 1 : body.periodMonth,
+        plannedIncomeInput: body.plannedIncomeInput ?? "0",
+        safetyMarginInput: body.safetyMarginInput,
+        approveImmediately: body.approveImmediately,
+        envelopes: body.envelopes ?? [],
+        sessionUserId,
+      });
+      return NextResponse.json(result, { status: 201 });
     });
-    return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);
   }
@@ -106,7 +111,10 @@ export async function PATCH(request: NextRequest) {
   try {
     const sessionUserId = await requireAuthenticatedUserId();
     const body = approveSchema.parse(await request.json());
-    return NextResponse.json(approveBudgetVersionService({ ...body, sessionUserId }));
+    const result = await runWithHouseholdDataset(sessionUserId, () =>
+      approveBudgetVersionService({ ...body, sessionUserId }),
+    );
+    return NextResponse.json(result);
   } catch (err) {
     return apiErrorResponse(err);
   }
