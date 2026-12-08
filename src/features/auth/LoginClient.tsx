@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FinanceBrandMark } from "@/components/FinanceBrandMark";
 import { useRouter } from "next/navigation";
 import { KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from "lucide-react";
 import type { HouseholdMember } from "@/domain/types";
@@ -144,9 +145,7 @@ export function LoginClient({
     <main className="flex min-h-screen items-center justify-center bg-[var(--vita-canvas)] p-4">
       <div className="w-full max-w-md rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-6 shadow-sm space-y-5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[image:var(--stravix-brand-gradient)] font-display text-sm font-bold text-white shadow-sm">
-            SF
-          </span>
+          <FinanceBrandMark size={36} />
           <div>
             <h1 className="font-display text-lg font-bold">Stravix Finance</h1>
             <p className="text-xs text-[var(--vita-text-secondary)]">Controle de sessão e acesso</p>

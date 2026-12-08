@@ -21,6 +21,8 @@ function authShimSql(): string {
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
     END $$;
+    GRANT USAGE ON SCHEMA auth TO authenticated, anon;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
   `;
 }
 
@@ -46,6 +48,7 @@ describe("Migration 000006 — Atomic Financial Unit RPC, Concurrent Deltas & OC
     await db.exec(loadMigration("20261207000004_vita_copilot_and_parity_schema.sql"));
     await db.exec(loadMigration("20261207000005_vita_release_hardening.sql"));
     await db.exec(loadMigration("20261207000006_vita_atomic_sync_and_concurrency.sql"));
+    await db.exec(loadMigration("20261208014329_vita_read_dataset_batch.sql"));
 
     await db.exec(`
       INSERT INTO auth.users (id, email) VALUES
@@ -142,6 +145,34 @@ describe("Migration 000006 — Atomic Financial Unit RPC, Concurrent Deltas & OC
 
   afterAll(async () => {
     await db.close();
+  });
+
+  it("reads the full household snapshot under RLS and preserves BIGINT values as text", async () => {
+    await db.exec("SET ROLE authenticated");
+    try {
+      await db.exec(`SET request.jwt.claim.sub = '${ownerId}'`);
+      const result = await db.query<{ dataset: Record<string, unknown[]> }>(
+        "SELECT public.vita_read_household_dataset($1) AS dataset", [hhId],
+      );
+      const dataset = result.rows[0]!.dataset;
+      expect(Object.keys(dataset)).toHaveLength(48);
+      expect(dataset.households).toHaveLength(1);
+      expect(dataset.accounts).not.toHaveLength(0);
+      const account = dataset.accounts?.[0] as Record<string, unknown> | undefined;
+      expect(account).toBeDefined();
+      expect(typeof account?.reconciled_balance_cents).toBe("string");
+      await db.exec("SET request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333'");
+      const denied = await db.query<{ dataset: unknown }>(
+        "SELECT public.vita_read_household_dataset($1) AS dataset", [hhId],
+      );
+      expect(denied.rows[0]!.dataset).toBeNull();
+    } finally {
+      await db.exec("RESET ROLE");
+    }
+    const grant = await db.query<{ allowed: boolean }>(
+      "SELECT has_function_privilege('anon', 'public.vita_read_household_dataset(uuid)', 'EXECUTE') AS allowed",
+    );
+    expect(grant.rows[0]!.allowed).toBe(false);
   });
 
   it("accumulates concurrent credit card statement purchases and debt amortizations without lost updates", async () => {

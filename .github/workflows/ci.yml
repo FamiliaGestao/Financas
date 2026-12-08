@@ -40,3 +40,13 @@ jobs:
 
       - name: Next.js Production Build
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser E2E — isolated local dataset only
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ""
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          VITA_REQUIRE_REMOTE_DB: "false"
+        run: npm run test:e2e

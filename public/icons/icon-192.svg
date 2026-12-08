@@ -1,12 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
   <defs>
-    <linearGradient id="stravix-grad-192" x1="20" y1="20" x2="172" y2="172" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="100%" stop-color="#5B21B6"/>
-    </linearGradient>
+    <linearGradient id="sf" x1="22" y1="35" x2="172" y2="162" gradientUnits="userSpaceOnUse"><stop stop-color="#2DD4BF"/><stop offset=".5" stop-color="#0EA5E9"/><stop offset="1" stop-color="#6366F1"/></linearGradient>
+    <linearGradient id="growth" x1="92" y1="150" x2="165" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#6EE7B7"/></linearGradient>
   </defs>
-  <rect width="192" height="192" rx="44" fill="#0B1224"/>
-  <rect x="20" y="20" width="152" height="152" rx="34" fill="url(#stravix-grad-192)"/>
-  <path d="M126 62C126 52.0589 112.569 44 96 44C79.4315 44 66 52.0589 66 62C66 74 79 80 96 86C113 92 126 98 126 112C126 123.046 112.569 132 96 132C79.4315 132 66 123.046 66 112" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round"/>
-  <circle cx="136" cy="54" r="9" fill="#38BDF8"/>
+  <rect width="192" height="192" rx="39" fill="#0B1224"/>
+  <!-- Original Stravix-inspired swept S, adapted to an ascending Finance F. -->
+  <g transform="translate(8 8) scale(.92)">
+    <path d="M104 39H59C37 39 24 52 24 70c0 19 14 31 34 31h16L91 83H59c-9 0-14-5-14-13s5-13 14-13h28z" fill="url(#sf)"/>
+    <path d="M87 88h7c18 0 32 13 32 31 0 19-14 33-35 33H25l19-19h47c9 0 15-5 15-14s-6-13-15-13H69z" fill="url(#sf)"/>
+    <path d="M115 57l19-18h37l-18 19h-18v24h27l-18 19h-9v36l-20 18z" fill="url(#growth)"/>
+  </g>
 </svg>
