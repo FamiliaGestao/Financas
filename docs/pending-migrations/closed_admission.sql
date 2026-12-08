@@ -117,7 +117,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_uid uuid := (SELECT auth.uid());
   v_target public.household_members%ROWTYPE;
@@ -167,7 +167,7 @@ BEGIN
     jsonb_build_object('role', p_role, 'status', p_status)
   );
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.vita_update_member_role(uuid, uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.vita_update_member_role(uuid, uuid, text, text) TO authenticated;
