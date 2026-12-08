@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Controle, estabilidade e prosperidade para finanças pessoais e familiares.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F2F5FA",
-    theme_color: "#08132F",
+    background_color: "#121316",
+    theme_color: "#15171D",
     lang: "pt-BR",
     icons: [
       {

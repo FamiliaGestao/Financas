@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FinanceBrandMark } from "@/components/FinanceBrandMark";
+import { FinanceThemeToggle } from "@/components/FinanceThemeToggle";
 import { useRouter } from "next/navigation";
 import { KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from "lucide-react";
 import type { HouseholdMember } from "@/domain/types";
@@ -150,6 +151,7 @@ export function LoginClient({
             <h1 className="text-xl font-black tracking-tight">Stravix <span className="font-normal opacity-85">Finance</span></h1>
             <p className="text-xs text-[var(--vita-text-secondary)]">Controle de sessão e acesso</p>
           </div>
+          <div className="ml-auto"><FinanceThemeToggle compact /></div>
         </div>
 
         {mode === "supabase" ? (

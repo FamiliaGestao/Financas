@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { PaginatedItems } from "./PaginatedItems";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,6 +17,10 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  Wallet,
+  Bell,
+  Bot,
+  ChartNoAxesCombined,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { DataNatureBadge } from "@/components/DataNatureBadge";
@@ -36,16 +41,16 @@ type IntelTab =
   | "copilot"
   | "reports";
 
-const TABS: Array<{ id: IntelTab; label: string }> = [
-  { id: "overview", label: "Visão geral" },
-  { id: "copilot", label: "Stravix Copilot" },
-  { id: "reports", label: "Resumo & Notificações" },
-  { id: "opportunities", label: "Oportunidades" },
-  { id: "patterns", label: "Padrões de consumo" },
-  { id: "action_plan", label: "Plano de ação" },
-  { id: "evolution", label: "Evolução financeira" },
-  { id: "learned", label: "O que o Stravix aprendeu" },
-];
+const TABS = [
+  { id: "overview", label: "Visão geral", short: "Visão geral", icon: Activity, detail: "Seu diagnóstico financeiro, riscos e próximos passos." },
+  { id: "opportunities", label: "Oportunidades", short: "Economia", icon: Wallet, detail: "Oportunidades reais, recomendações e economia comprovada." },
+  { id: "patterns", label: "Padrões de consumo", short: "Padrões", icon: ChartNoAxesCombined, detail: "Recorrências, mudanças de custo e comportamentos observados." },
+  { id: "action_plan", label: "Plano de ação", short: "Missões", icon: ClipboardCheck, detail: "Ações práticas para transformar recomendações em resultados." },
+  { id: "evolution", label: "Evolução financeira", short: "Evolução", icon: TrendingUp, detail: "Histórico de saúde financeira e qualidade das previsões." },
+  { id: "learned", label: "O que o Stravix aprendeu", short: "Aprendizado", icon: Brain, detail: "Qualidade dos dados, memória e controle das preferências." },
+  { id: "copilot", label: "Stravix Copilot", short: "Copiloto", icon: Bot, detail: "Perguntas, simulações e propostas com dados autorizados." },
+  { id: "reports", label: "Resumo & Notificações", short: "Relatórios", icon: Bell, detail: "Resumo semanal, alertas e relatório mensal." },
+] satisfies Array<{ id: IntelTab; label: string; short: string; icon: typeof Activity; detail: string }>;
 
 const FHS_STATUS_LABEL: Record<"unavailable" | "preliminary" | "regular", string> = {
   unavailable: "Indisponível (<50% cobertura)",
@@ -126,20 +131,38 @@ export function InteligenciaClient({
     }
   }
 
+  const currentTab = TABS.find(t => t.id === tab) ?? TABS[0]!;
+  function selectTab(next: IntelTab) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(window.history.state, "", url);
+  }
+  function handleTabKeys(event: KeyboardEvent<HTMLButtonElement>, id: IntelTab) {
+    const index = TABS.findIndex(t => t.id === id);
+    const next = event.key === "ArrowRight" ? (index + 1) % TABS.length : event.key === "ArrowLeft" ? (index + TABS.length - 1) % TABS.length : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    const selected = TABS[next]!;
+    selectTab(selected.id);
+    document.getElementById(`intel-tab-${selected.id}`)?.focus();
+  }
   const activeMissions = data.missions.filter((m) => m.status === "active");
   const isBaseEmpty = data.dataQuality.observationCount === 0;
 
   return (
     <AppShell householdName={data.householdName} isDemoData={data.isDemoData}>
-      <div className="space-y-6">
+      <div className="intelligence-workspace space-y-4">
         {/* Cabeçalho + Alternador de Escopo */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="intel-heading flex flex-wrap items-center justify-between gap-3">
           <div>
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.18em] text-[var(--vita-text-secondary)]">Stravix / Inteligência financeira</p>
             <h1 className="font-display text-2xl font-bold tracking-tight">
               Central Stravix Intelligence
             </h1>
             <p className="text-sm text-[var(--vita-text-secondary)]">
-              Inteligência determinística, aprendizado auditável e plano de ação familiar (zero chamadas externas de IA).
+              Entenda suas finanças. Identifique oportunidades. Decida com clareza.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +223,7 @@ export function InteligenciaClient({
         ) : null}
 
         {/* Estado vazio inteligente (C01) */}
-        {isBaseEmpty ? (
+        {isBaseEmpty && tab === "overview" ? (
           <section className="rounded-3xl border border-dashed border-[var(--vita-brand)]/45 bg-[var(--vita-surface)] p-5 space-y-2">
             <h2 className="font-display text-base font-bold">
               Base sem histórico suficiente no escopo{" "}
@@ -226,16 +249,16 @@ export function InteligenciaClient({
           </section>
         ) : null}
 
-        {/* Faixa Executiva (5 prioridades do prompt) */}
-        <section
+        {/* Resumo executivo apenas na visão geral */}
+        {tab === "overview" ? <section
           aria-label="Resumo estratégico de inteligência financeira"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid grid-cols-2 gap-2 xl:grid-cols-4"
         >
-          <article className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-1.5">
+          <article className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-1.5">
             <p className="text-xs font-semibold text-[var(--vita-text-secondary)]">
               Saúde Financeira (FHS)
             </p>
-            <p className="font-display text-3xl font-bold tabular-nums">
+            <p className="font-display text-xl sm:text-2xl font-bold tabular-nums">
               {data.fhs.score !== null ? `${data.fhs.score}/100` : "Indisponível"}
             </p>
             <p className="text-xs font-medium text-[var(--vita-projection-text)]">
@@ -248,7 +271,7 @@ export function InteligenciaClient({
             ) : null}
           </article>
 
-          <article className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-1.5">
+          <article className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-1.5">
             <p className="text-xs font-semibold text-[var(--vita-text-secondary)]">
               Jornada de Estabilização
             </p>
@@ -258,11 +281,11 @@ export function InteligenciaClient({
             </p>
           </article>
 
-          <article className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-1.5">
+          <article className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-1.5">
             <p className="text-xs font-semibold text-[var(--vita-text-secondary)]">
               Economia Potencial Consolidada
             </p>
-            <p className="font-display text-2xl font-bold text-[var(--vita-positive-text)] tabular-nums">
+            <p className="font-display text-lg sm:text-xl font-bold text-[var(--vita-positive-text)] tabular-nums">
               {formatCentsStrBrl(data.savings.consolidatedMonthlyPotentialCents)}/mês
             </p>
             <p className="text-xs text-[var(--vita-text-secondary)] tabular-nums">
@@ -275,7 +298,7 @@ export function InteligenciaClient({
             ) : null}
           </article>
 
-          <article className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-1.5">
+          <article className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-1.5">
             <p className="text-xs font-semibold text-[var(--vita-text-secondary)]">
               Próxima Ação / Missões
             </p>
@@ -291,36 +314,34 @@ export function InteligenciaClient({
                 : "aguardando metas"}
             </p>
           </article>
-        </section>
+        </section> : null}
 
         {/* Navegação de Abas */}
-        <nav
-          aria-label="Áreas da Central de Inteligência"
-          role="tablist"
-          className="flex gap-2 overflow-x-auto pb-1"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                tab === t.id
-                  ? "bg-[var(--vita-brand)] text-[var(--vita-on-brand)]"
-                  : "border border-[var(--vita-border)] bg-[var(--vita-surface)] text-[var(--vita-text-secondary)] hover:text-[var(--vita-text-primary)]"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <div className="intel-tabbar sticky top-[60px] z-10 lg:top-0">
+          <nav aria-label="Áreas da Central de Inteligência" role="tablist" className="flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:thin]">
+            {TABS.map(t => {
+              const Icon = t.icon;
+              return (
+                <button key={t.id} id={`intel-tab-${t.id}`} type="button" role="tab"
+                  aria-label={t.label} aria-selected={tab === t.id} aria-controls="intel-panel"
+                  tabIndex={tab === t.id ? 0 : -1} onClick={() => selectTab(t.id)} onKeyDown={e => handleTabKeys(e, t.id)}
+                  className={`intel-tab flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors ${tab === t.id ? "intel-tab-active" : "text-[var(--vita-text-secondary)] hover:bg-[var(--vita-subtle)]"}`}>
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{t.short}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+        <div key={`${data.scope}-${tab}`} id="intel-panel" role="tabpanel" aria-labelledby={`intel-tab-${tab}`} className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-[var(--vita-text-secondary)]">{currentTab.detail}</p>
+            {tab === "overview" ? <div className="flex gap-2"><button type="button" onClick={() => selectTab("opportunities")} className="rounded-lg border border-[var(--vita-border)] px-3 py-2 text-xs font-semibold">Ver oportunidades</button><button type="button" onClick={() => selectTab("copilot")} className="rounded-lg bg-[var(--vita-brand)] px-3 py-2 text-xs font-semibold text-[var(--vita-on-brand)]">Abrir Copiloto</button></div> : null}
+          </div>
 
         {/* ABA 1: VISÃO GERAL */}
         {tab === "overview" ? (
-          <div className="space-y-5">
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-4">
+          <div className="space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 font-display text-base font-bold">
                   <Activity className="h-4 w-4 text-[var(--vita-brand)]" />
@@ -348,7 +369,7 @@ export function InteligenciaClient({
                 {data.fhs.dimensions.map((dim) => (
                   <div
                     key={dim.key}
-                    className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-4 space-y-1"
+                    className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <span>{dim.label}</span>
@@ -374,7 +395,7 @@ export function InteligenciaClient({
             </section>
 
             {/* Jornada de Estabilização */}
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <Award className="h-4 w-4 text-[var(--vita-brand)]" />
                 <span>Critérios da Jornada — {data.stabilizationStage.title}</span>
@@ -416,16 +437,16 @@ export function InteligenciaClient({
 
             {/* Educação Contextual Determinística */}
             {data.educationCards.length > 0 ? (
-              <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+              <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
                 <h2 className="flex items-center gap-2 font-display text-base font-bold">
                   <BookOpen className="h-4 w-4 text-[var(--vita-brand)]" />
                   <span>Educação Financeira Contextual</span>
                 </h2>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {data.educationCards.map((card) => (
+                  <PaginatedItems items={data.educationCards} label="orientações"  renderItem={(card) => (
                     <article
                       key={card.id}
-                      className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-4 space-y-1.5"
+                      className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-1.5"
                     >
                       <h3 className="font-display text-sm font-bold">{card.title}</h3>
                       <p className="text-xs text-[var(--vita-text-secondary)]">{card.explanation}</p>
@@ -436,7 +457,7 @@ export function InteligenciaClient({
                         Ação prática: {card.practicalAction}
                       </p>
                     </article>
-                  ))}
+                  )} />
                 </div>
               </section>
             ) : null}
@@ -445,23 +466,23 @@ export function InteligenciaClient({
 
         {/* ABA 2: OPORTUNIDADES E RECOMENDAÇÕES */}
         {tab === "opportunities" ? (
-          <div className="space-y-5">
+          <div className="space-y-3">
             {data.savings.overlapGroups.length > 0 ? (
               <section className="rounded-2xl border border-[var(--vita-projection)]/30 bg-[var(--vita-subtle)] p-4 text-xs space-y-1">
                 <p className="font-bold text-[var(--vita-projection-text)]">
                   Consolidação anti-dupla contagem ativa
                 </p>
-                {data.savings.overlapGroups.map((g) => (
+                <PaginatedItems items={data.savings.overlapGroups} label="consolidações"  renderItem={(g) => (
                   <p key={g.overlapGroupId} className="text-[var(--vita-text-secondary)]">
                     Soma bruta {formatCentsStrBrl(g.rawSumMonthlyCents)} → Consolidado real{" "}
                     <strong>{formatCentsStrBrl(g.consolidatedMonthlyCents)}</strong> (evitado{" "}
                     {formatCentsStrBrl(g.overlapEliminatedCents)}). {g.reason}
                   </p>
-                ))}
+                )} />
               </section>
             ) : null}
 
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-base font-bold">
                   Central Unificada de Recomendações & Oportunidades
@@ -477,10 +498,10 @@ export function InteligenciaClient({
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {data.recommendations.map((rec) => (
+                  <PaginatedItems items={data.recommendations} label="recomendações" getSearchText={rec => [rec.title, rec.summary, rec.sourceEngine, ...rec.evidence].join(" ")} getFilterValue={rec => rec.priorityTier} filterOptions={Object.entries(TIER_LABEL).map(([value,label]) => ({value,label}))} renderItem={(rec) => (
                     <article
                       key={rec.id}
-                      className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-4 space-y-2"
+                      className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -605,13 +626,13 @@ export function InteligenciaClient({
                         ) : null}
                       </div>
                     </article>
-                  ))}
+                  )} />
                 </div>
               )}
             </section>
 
             {/* Verificação de Economia (Savings Verification) */}
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <ClipboardCheck className="h-4 w-4 text-[var(--vita-positive-text)]" />
                 <span>Verificação de Economia Realizada</span>
@@ -622,7 +643,7 @@ export function InteligenciaClient({
                 </p>
               ) : (
                 <ul className="space-y-2">
-                  {data.savings.verificationResults.map((v) => (
+                  <PaginatedItems items={data.savings.verificationResults} label="economias verificadas" as="li" renderItem={(v) => (
                     <li
                       key={v.id}
                       className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 text-xs space-y-1"
@@ -638,7 +659,7 @@ export function InteligenciaClient({
                       </div>
                       <p className="text-[var(--vita-text-secondary)]">{v.summary}</p>
                     </li>
-                  ))}
+                  )} />
                 </ul>
               )}
             </section>
@@ -647,8 +668,8 @@ export function InteligenciaClient({
 
         {/* ABA 3: PADRÕES DE CONSUMO */}
         {tab === "patterns" ? (
-          <div className="space-y-5">
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+          <div className="space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="font-display text-base font-bold">
                 Recorrências Inteligentes Detectadas (requer confirmação)
               </h2>
@@ -658,7 +679,7 @@ export function InteligenciaClient({
                 </p>
               ) : (
                 <div className="space-y-2.5">
-                  {data.patterns.detectedRecurrences.map((rec) => (
+                  <PaginatedItems items={data.patterns.detectedRecurrences} label="recorrências" getSearchText={rec => [rec.normalizedMerchant, rec.frequency, rec.confirmationStatus].join(" ")} renderItem={(rec) => (
                     <div
                       key={rec.id}
                       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3.5 text-xs"
@@ -710,13 +731,13 @@ export function InteligenciaClient({
                         </button>
                       </div>
                     </div>
-                  ))}
+                  )} />
                 </div>
               )}
             </section>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+              <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
                 <h2 className="font-display text-base font-bold">
                   Cost Creep (Aumentos graduais observados)
                 </h2>
@@ -726,7 +747,7 @@ export function InteligenciaClient({
                   </p>
                 ) : (
                   <ul className="space-y-2 text-xs">
-                    {data.patterns.costCreepFindings.map((c) => (
+                    <PaginatedItems items={data.patterns.costCreepFindings} label="aumentos" as="li" renderItem={(c) => (
                       <li
                         key={c.id}
                         className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-1"
@@ -738,12 +759,12 @@ export function InteligenciaClient({
                         </p>
                         <p className="text-[var(--vita-text-secondary)]">{c.disclaimer}</p>
                       </li>
-                    ))}
+                    )} />
                   </ul>
                 )}
               </section>
 
-              <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+              <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
                 <h2 className="font-display text-base font-bold">
                   Anomalias Estatísticas (Mediana + MAD)
                 </h2>
@@ -753,7 +774,7 @@ export function InteligenciaClient({
                   </p>
                 ) : (
                   <ul className="space-y-2 text-xs">
-                    {data.patterns.anomalies.map((a) => (
+                    <PaginatedItems items={data.patterns.anomalies} label="anomalias" as="li" renderItem={(a) => (
                       <li
                         key={a.id}
                         className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-1"
@@ -767,7 +788,7 @@ export function InteligenciaClient({
                           Método: {a.method} (n={a.sampleSize}) · {a.disclaimer}
                         </p>
                       </li>
-                    ))}
+                    )} />
                   </ul>
                 )}
               </section>
@@ -777,7 +798,7 @@ export function InteligenciaClient({
 
         {/* ABA 4: PLANO DE AÇÃO (MISSÕES MÁX. 3) */}
         {tab === "action_plan" ? (
-          <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-4">
+          <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <CheckCircle2 className="h-4 w-4 text-[var(--vita-brand)]" />
@@ -794,10 +815,10 @@ export function InteligenciaClient({
               </p>
             ) : (
               <div className="space-y-3">
-                {data.missions.map((m) => (
+                <PaginatedItems items={data.missions} label="missões"  renderItem={(m) => (
                   <article
                     key={m.id}
-                    className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-4 space-y-2"
+                    className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3 space-y-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-display text-sm font-bold">{m.title}</h3>
@@ -842,7 +863,7 @@ export function InteligenciaClient({
                       </div>
                     ) : null}
                   </article>
-                ))}
+                )} />
               </div>
             )}
           </section>
@@ -850,8 +871,8 @@ export function InteligenciaClient({
 
         {/* ABA 5: EVOLUÇÃO FINANCEIRA & BACKTESTING */}
         {tab === "evolution" ? (
-          <div className="space-y-5">
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+          <div className="space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <TrendingUp className="h-4 w-4 text-[var(--vita-brand)]" />
                 <span>Histórico Versionado de Saúde Financeira (FHS)</span>
@@ -871,7 +892,7 @@ export function InteligenciaClient({
                     </tr>
                   </thead>
                   <tbody>
-                    {data.fhsHistory.map((h) => (
+                    <PaginatedItems items={data.fhsHistory} label="histórico de saúde" as="tr" columns={5} defaultSize={12} renderItem={(h) => (
                       <tr key={h.id} className="border-b border-[var(--vita-border)]/50">
                         <td className="py-2 pr-3 tabular-nums">
                           {String(h.periodMonth).padStart(2, "0")}/{h.periodYear}
@@ -883,13 +904,13 @@ export function InteligenciaClient({
                         <td className="py-2 pr-3">{h.status}</td>
                         <td className="py-2">{h.stabilizationStage}</td>
                       </tr>
-                    ))}
+                    )} />
                   </tbody>
                 </table>
               </div>
             </section>
 
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="font-display text-base font-bold">
                 Avaliação Walk-Forward de Previsões ({data.backtesting.engineVersion})
               </h2>
@@ -913,7 +934,7 @@ export function InteligenciaClient({
                       </tr>
                     </thead>
                     <tbody>
-                      {data.backtesting.methods.map((m) => (
+                      <PaginatedItems items={data.backtesting.methods} label="métodos de previsão" as="tr" columns={5} renderItem={(m) => (
                         <tr key={m.method} className="border-b border-[var(--vita-border)]/50">
                           <td className="py-2 pr-3 font-semibold">{m.label}</td>
                           <td className="py-2 pr-3 tabular-nums">{m.sampleCount}</td>
@@ -923,7 +944,7 @@ export function InteligenciaClient({
                             {m.wapePercent !== null ? `${m.wapePercent.toFixed(1)}%` : "Suprimido (denom. zero)"}
                           </td>
                         </tr>
-                      ))}
+                      )} />
                     </tbody>
                   </table>
                 </div>
@@ -939,8 +960,8 @@ export function InteligenciaClient({
 
         {/* ABA 6: O QUE O VITA APRENDEU */}
         {tab === "learned" ? (
-          <div className="space-y-5">
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+          <div className="space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <Database className="h-4 w-4 text-[var(--vita-brand)]" />
                 <span>Qualidade dos Dados & Maturidade por Capacidade</span>
@@ -953,7 +974,7 @@ export function InteligenciaClient({
               </p>
 
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {data.dataQuality.maturityByCapability.map((cap) => (
+                <PaginatedItems items={data.dataQuality.maturityByCapability} label="capacidades"  renderItem={(cap) => (
                   <div
                     key={cap.capability}
                     className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3.5 text-xs space-y-1"
@@ -964,12 +985,12 @@ export function InteligenciaClient({
                     </div>
                     <p className="text-[var(--vita-text-secondary)]">{cap.reason}</p>
                   </div>
-                ))}
+                )} />
               </div>
             </section>
 
             {/* Preferências e Controle de Memória */}
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-4">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <Brain className="h-4 w-4 text-[var(--vita-brand)]" />
                 <span>Memória Financeira & Controle do Usuário</span>
@@ -1034,7 +1055,7 @@ export function InteligenciaClient({
                 </p>
               ) : (
                 <ul className="space-y-2 text-xs">
-                  {data.memory.preferences.map((pref) => (
+                  <PaginatedItems items={data.memory.preferences} label="preferências" as="li" getSearchText={pref => [pref.preferenceKey,pref.preferenceValue].join(" ")} renderItem={(pref) => (
                     <li
                       key={pref.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] p-3"
@@ -1063,19 +1084,19 @@ export function InteligenciaClient({
                         <span>Excluir aprendizado</span>
                       </button>
                     </li>
-                  ))}
+                  )} />
                 </ul>
               )}
             </section>
 
             {/* Categorias Protegidas + Contrato Ciclo D */}
-            <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+            <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
               <h2 className="flex items-center gap-2 font-display text-base font-bold">
                 <Shield className="h-4 w-4 text-[var(--vita-positive-text)]" />
                 <span>Proteção de Categorias Prioritárias</span>
               </h2>
               <div className="flex flex-wrap gap-2">
-                {data.memory.categories.map((c) => (
+                <PaginatedItems items={data.memory.categories} label="categorias" getSearchText={c => c.name} defaultSize={12} renderItem={(c) => (
                   <button
                     key={c.id}
                     type="button"
@@ -1098,7 +1119,7 @@ export function InteligenciaClient({
                   >
                     {c.name} {c.isProtected ? "(Protegida)" : "(Flexível)"}
                   </button>
-                ))}
+                )} />
               </div>
               <p className="pt-2 text-xs text-[var(--vita-text-secondary)] flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 text-[var(--vita-brand)]" />
@@ -1118,6 +1139,7 @@ export function InteligenciaClient({
         ) : null}
 
         {tab === "reports" ? <SummaryAndNotificationsPanel scope={data.scope} /> : null}
+        </div>
       </div>
     </AppShell>
   );

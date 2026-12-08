@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { PaginatedItems } from "./PaginatedItems";
 import {
   Bell,
   Bot,
@@ -199,9 +200,9 @@ export function CopilotTabPanel({
     null;
 
   return (
-    <div className="space-y-5" data-testid="copilot-panel">
+    <div className="space-y-3" data-testid="copilot-panel">
       {/* Cabeçalho e status de privacidade/cota */}
-      <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+      <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-[var(--vita-brand)]" aria-hidden="true" />
@@ -285,13 +286,13 @@ export function CopilotTabPanel({
 
       {/* Propostas assistidas (DraftAction — nunca aplicadas automaticamente) */}
       {overview && overview.draftActions.length > 0 ? (
-        <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-bold">
             <Sparkles className="h-4 w-4 text-[var(--vita-brand)]" aria-hidden="true" />
             <span>Planos e Propostas Assistidas (Exigem Confirmação Explícita)</span>
           </h3>
           <div className="space-y-3">
-            {overview.draftActions.map((draft) => (
+            <PaginatedItems items={overview.draftActions} label="propostas"  renderItem={(draft) => (
               <article
                 key={draft.id}
                 data-testid={`draft-card-${draft.status}`}
@@ -330,14 +331,14 @@ export function CopilotTabPanel({
                   </div>
                 ) : null}
               </article>
-            ))}
+            )} />
           </div>
         </section>
       ) : null}
 
       {/* Conversa ativa e fatos estruturados */}
       {activeConv ? (
-        <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-4">
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-sm font-bold">{activeConv.title}</h3>
             <div className="flex flex-wrap gap-2">
@@ -376,7 +377,7 @@ export function CopilotTabPanel({
           </div>
 
           <div className="space-y-3">
-            {activeConv.messages.map((msg) => (
+            <PaginatedItems items={activeConv.messages} label="mensagens" newestFirst defaultSize={8} renderItem={(msg) => (
               <div
                 key={msg.id}
                 className={`rounded-2xl border p-4 space-y-2 ${
@@ -392,7 +393,7 @@ export function CopilotTabPanel({
 
                 {msg.facts && msg.facts.length > 0 ? (
                   <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
-                    {msg.facts.slice(0, 6).map((fact) => {
+                    {msg.facts.map((fact) => {
                       const meta = NATURE_META[fact.nature] ?? NATURE_META.hypothesis!;
                       return (
                         <div
@@ -415,7 +416,7 @@ export function CopilotTabPanel({
                   </div>
                 ) : null}
               </div>
-            ))}
+            )} />
           </div>
         </section>
       ) : (
@@ -500,10 +501,10 @@ export function SummaryAndNotificationsPanel({ scope }: { scope: "shared" | "per
   }
 
   return (
-    <div className="space-y-5" data-testid="reports-notifications-panel">
+    <div className="space-y-3" data-testid="reports-notifications-panel">
       {/* Resumo Financeiro Semanal */}
       {weekly ? (
-        <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-base font-bold">
               <CalendarDays className="h-4 w-4 text-[var(--vita-brand)]" aria-hidden="true" />
@@ -556,7 +557,7 @@ export function SummaryAndNotificationsPanel({ scope }: { scope: "shared" | "per
 
       {/* Central de Notificações */}
       {notifications ? (
-        <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-base font-bold">
               <Bell className="h-4 w-4 text-[var(--vita-brand)]" aria-hidden="true" />
@@ -587,7 +588,7 @@ export function SummaryAndNotificationsPanel({ scope }: { scope: "shared" | "per
             </p>
           ) : (
             <ul className="divide-y divide-[var(--vita-border)] text-xs">
-              {notifications.items.map((item) => (
+              <PaginatedItems items={notifications.items} label="notificações" as="li" getSearchText={item => [item.title,item.bodyPreview,item.priority].join(" ")} renderItem={(item) => (
                 <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -614,7 +615,7 @@ export function SummaryAndNotificationsPanel({ scope }: { scope: "shared" | "per
                     <span className="text-[var(--vita-positive-text)] font-semibold">Lida</span>
                   )}
                 </li>
-              ))}
+              )} />
             </ul>
           )}
         </section>
@@ -622,7 +623,7 @@ export function SummaryAndNotificationsPanel({ scope }: { scope: "shared" | "per
 
       {/* Relatório Mensal Inteligente */}
       {monthly ? (
-        <section className="rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-5 space-y-3">
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 font-display text-base font-bold">
               <FileText className="h-4 w-4 text-[var(--vita-brand)]" aria-hidden="true" />

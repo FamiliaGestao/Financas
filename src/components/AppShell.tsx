@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { FinanceBrandMark } from "./FinanceBrandMark";
+import { FinanceThemeToggle } from "./FinanceThemeToggle";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -69,7 +70,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--vita-canvas)] text-[var(--vita-text-primary)] lg:flex">
       {/* Desktop Sidebar */}
-      <aside data-testid="desktop-sidebar" className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-64 lg:min-h-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[linear-gradient(180deg,#08132f_0%,#0b1739_55%,#0d1b43_100%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
+      <aside data-testid="desktop-sidebar" className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-64 lg:min-h-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)]  lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
         <div className="mb-6 shrink-0 px-2">
           <Link href="/" className="flex items-center gap-2.5">
             <FinanceBrandMark size={32} />
@@ -100,7 +101,7 @@ export function AppShell({
                 href={item.href}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "border border-[#4f7cff]/25 bg-[linear-gradient(90deg,rgba(79,124,255,.24),rgba(119,87,232,.11))] text-white shadow-sm"
+                    ? "border border-[#8394CF]/25 bg-[var(--stravix-sidebar-surface)] text-white shadow-sm"
                     : "text-[var(--stravix-sidebar-muted)] hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -142,7 +143,8 @@ export function AppShell({
 
         </div>
 
-        <div className="shrink-0 pt-6">
+        <div className="shrink-0 pt-4">
+          <FinanceThemeToggle />
           {onQuickEntry ? (
             <button
               type="button"
@@ -171,7 +173,8 @@ export function AppShell({
               <p className="mt-0.5 text-[11px] text-[#CBD5E1]">{householdName}</p>
             </div>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <FinanceThemeToggle compact />
             <Link
               href="/contas"
               className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/15"

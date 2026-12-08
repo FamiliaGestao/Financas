@@ -13,8 +13,8 @@ export default async function InteligenciaPage({
   const userId = await requirePageSessionUserId();
   const resolved = searchParams ? await searchParams : {};
   const tabParam = resolved.tab;
-  const initialTab =
-    tabParam === "copilot" || tabParam === "reports" ? tabParam : undefined;
+  const validTabs = ["overview", "opportunities", "patterns", "action_plan", "evolution", "learned", "copilot", "reports"] as const;
+  const initialTab = validTabs.find(value => value === tabParam);
   const overview = await runWithHouseholdDataset(userId, () =>
     getSerializedIntelligenceOverview({
       scope: "shared",
