@@ -19,6 +19,29 @@ test.describe("VITA Finance Ciclo D — Gate C+ | VITA Copilot | Release Candida
     });
   });
 
+  test("Copiloto destaca somente a consulta atual e permite consultar o histórico", async ({ page }) => {
+    await page.goto("/inteligencia?tab=copilot");
+    const input = page.getByLabel("Pergunta ao Stravix Copilot");
+    const ask = page.getByRole("button", { name: "Perguntar ao Copiloto" });
+    const first = "Como está meu saldo disponível?";
+    const second = "Qual o custo de vida mínimo?";
+    await input.fill(first);
+    await ask.click();
+    await expect(page.getByTestId("copilot-current").getByText(first, { exact: true })).toBeVisible();
+    await input.fill(second);
+    await ask.click();
+    await expect(page.getByTestId("copilot-current").getByText(second, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("copilot-current").getByText(first, { exact: true })).toHaveCount(0);
+    const history = page.getByRole("button", { name: /Histórico de consultas/ });
+    await expect(history).toHaveAttribute("aria-expanded", "false");
+    await history.click();
+    await page.getByRole("button", { name: new RegExp(first.replace("?", "")) }).click();
+    await expect(page.locator("#copilot-history-list").getByText(first, { exact: true }).last()).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("copilot-current").getByText(second, { exact: true })).toBeVisible();
+    await expect(history).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("Copilot + DraftAction, Resumo/Notificacoes, Importacao OFX, Backup Dry-Run, Isolamento & PWA/A11y (Desktop + Mobile)", async ({
     page,
   }) => {

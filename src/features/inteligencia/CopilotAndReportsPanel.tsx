@@ -10,6 +10,8 @@ import {
   Download,
   EyeOff,
   FileText,
+  History,
+  ChevronDown,
   Lock,
   Send,
   ShieldAlert,
@@ -20,6 +22,8 @@ import {
 import { formatCentsStrBrl, formatIsoDatePtBr } from "@/lib/format";
 import type {
   SerializedCopilotOverview,
+  SerializedCopilotMessage,
+  SerializedCopilotConversation,
   SerializedIntelligentMonthlyReport,
   SerializedNotificationsCenter,
   SerializedWeeklySummary,
@@ -58,6 +62,31 @@ const NATURE_META: Record<string, { label: string; cls: string }> = {
   },
 };
 
+type CopilotInteraction = {
+  id: string;
+  conversationId: string;
+  title: string;
+  createdAt: string;
+  messages: SerializedCopilotMessage[];
+};
+
+function groupInteractions(conversation: SerializedCopilotConversation): CopilotInteraction[] {
+  const result: CopilotInteraction[] = [];
+  for (const message of conversation.messages) {
+    const previous = result.at(-1);
+    if (message.role === "user" || !previous || previous.messages.some(m => m.role === "assistant")) {
+      result.push({ id: message.id, conversationId: conversation.id, title: message.role === "user" ? message.content : conversation.title, createdAt: message.createdAt, messages: [message] });
+    } else {
+      previous.messages.push(message);
+    }
+  }
+  return result;
+}
+
+function latestConversationId(overview: SerializedCopilotOverview) {
+  return [...overview.conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id ?? null;
+}
+
 export function CopilotTabPanel({
   scope,
   onMutated,
@@ -69,6 +98,8 @@ export function CopilotTabPanel({
   const [question, setQuestion] = useState("");
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [openedInteractionId, setOpenedInteractionId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,7 +112,7 @@ export function CopilotTabPanel({
       setActiveConvId((prev) =>
         prev && body.conversations.some((c) => c.id === prev)
           ? prev
-          : (body.conversations[0]?.id ?? null),
+          : latestConversationId(body),
       );
     } catch {
       // Silencioso offline
@@ -98,7 +129,7 @@ export function CopilotTabPanel({
           setActiveConvId((prev) =>
             prev && body.conversations.some((c) => c.id === prev)
               ? prev
-              : (body.conversations[0]?.id ?? null),
+              : latestConversationId(body),
           );
         }
       })
@@ -131,6 +162,8 @@ export function CopilotTabPanel({
       };
       if (!res.ok) throw new Error(body.error ?? "Erro ao consultar Stravix Copilot.");
       if (!customQuestion) setQuestion("");
+      setHistoryOpen(false);
+      setOpenedInteractionId(null);
       if (body.conversation?.id) setActiveConvId(body.conversation.id);
       await loadOverview();
     } catch (err) {
@@ -196,8 +229,55 @@ export function CopilotTabPanel({
 
   const activeConv =
     overview?.conversations.find((c) => c.id === activeConvId) ??
-    overview?.conversations[0] ??
+    overview?.conversations.find(c => c.id === latestConversationId(overview)) ??
     null;
+  const currentInteraction = activeConv ? groupInteractions(activeConv).at(-1) : undefined;
+  const archivedInteractions = (overview?.conversations ?? []).flatMap(groupInteractions)
+    .filter(item => item.id !== currentInteraction?.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  function renderMessage(msg: SerializedCopilotMessage) {
+    return (
+      <div
+                key={msg.id}
+                className={`rounded-2xl border p-4 space-y-2 ${
+                  msg.role === "user"
+                    ? "border-[var(--vita-brand)]/30 bg-[var(--vita-brand)]/5"
+                    : "border-[var(--vita-border)] bg-[var(--vita-canvas)]"
+                }`}
+              >
+                <p className="text-xs font-bold uppercase tracking-wider text-[var(--vita-text-secondary)]">
+                  {msg.role === "user" ? "Você" : "Stravix Copilot"}
+                </p>
+                <p className="whitespace-pre-line break-words text-sm leading-relaxed">{msg.content}</p>
+
+                {msg.facts && msg.facts.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
+                    {msg.facts.map((fact) => {
+                      const meta = NATURE_META[fact.nature] ?? NATURE_META.hypothesis!;
+                      return (
+                        <div
+                          key={fact.factId}
+                          className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-2.5 text-xs space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${meta.cls}`}>
+                              {meta.label}
+                            </span>
+                            <span className="text-[10px] text-[var(--vita-text-secondary)]">
+                              {fact.sourceModule}
+                            </span>
+                          </div>
+                          <p className="font-medium text-[var(--vita-text-secondary)]">{fact.label}</p>
+                          <p className="font-display text-sm font-bold tabular-nums">{fact.valueText}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+    );
+  }
 
   return (
     <div className="space-y-3" data-testid="copilot-panel">
@@ -284,6 +364,57 @@ export function CopilotTabPanel({
         </form>
       </section>
 
+      {/* Conversa ativa e fatos estruturados */}
+      {activeConv ? (
+        <section data-testid="copilot-current" className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-sm font-bold">Interação atual</h3>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  handleConversationAction(
+                    activeConv.id,
+                    { action: "toggle_memory", memoryEnabled: !activeConv.memoryEnabled },
+                    activeConv.memoryEnabled
+                      ? "Memória desta conversa pausada."
+                      : "Memória desta conversa reativada.",
+                  )
+                }
+                className="rounded-lg border border-[var(--vita-border)] px-2.5 py-1 text-xs font-semibold"
+              >
+                Memória: {activeConv.memoryEnabled ? "Ativa" : "Desligada"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  handleConversationAction(
+                    activeConv.id,
+                    { action: "delete_conversation" },
+                    "Conversa removida.",
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--vita-border)] px-2.5 py-1 text-xs font-semibold text-[var(--vita-risk-text)]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Limpar conversa</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {currentInteraction ? currentInteraction.messages.map(renderMessage) : <p className="text-xs text-[var(--vita-text-secondary)]">Envie uma pergunta para começar.</p>}
+
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-3xl border border-dashed border-[var(--vita-border)] bg-[var(--vita-surface)] p-6 text-center text-xs text-[var(--vita-text-secondary)]">
+          Envie uma pergunta ou escolha um atalho acima para consultar seus números reais sem risco ao ledger.
+        </section>
+      )}
+
       {/* Propostas assistidas (DraftAction — nunca aplicadas automaticamente) */}
       {overview && overview.draftActions.length > 0 ? (
         <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-3">
@@ -336,92 +467,38 @@ export function CopilotTabPanel({
         </section>
       ) : null}
 
-      {/* Conversa ativa e fatos estruturados */}
-      {activeConv ? (
-        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-bold">{activeConv.title}</h3>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  handleConversationAction(
-                    activeConv.id,
-                    { action: "toggle_memory", memoryEnabled: !activeConv.memoryEnabled },
-                    activeConv.memoryEnabled
-                      ? "Memória desta conversa pausada."
-                      : "Memória desta conversa reativada.",
-                  )
-                }
-                className="rounded-lg border border-[var(--vita-border)] px-2.5 py-1 text-xs font-semibold"
-              >
-                Memória: {activeConv.memoryEnabled ? "Ativa" : "Desligada"}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  handleConversationAction(
-                    activeConv.id,
-                    { action: "delete_conversation" },
-                    "Conversa removida.",
-                  )
-                }
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--vita-border)] px-2.5 py-1 text-xs font-semibold text-[var(--vita-risk-text)]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Limpar conversa</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <PaginatedItems items={activeConv.messages} label="mensagens" newestFirst defaultSize={8} renderItem={(msg) => (
-              <div
-                key={msg.id}
-                className={`rounded-2xl border p-4 space-y-2 ${
-                  msg.role === "user"
-                    ? "border-[var(--vita-brand)]/30 bg-[var(--vita-brand)]/5"
-                    : "border-[var(--vita-border)] bg-[var(--vita-canvas)]"
-                }`}
-              >
-                <p className="text-xs font-bold uppercase tracking-wider text-[var(--vita-text-secondary)]">
-                  {msg.role === "user" ? "Você" : "Stravix Copilot"}
-                </p>
-                <p className="whitespace-pre-line text-xs leading-relaxed">{msg.content}</p>
-
-                {msg.facts && msg.facts.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
-                    {msg.facts.map((fact) => {
-                      const meta = NATURE_META[fact.nature] ?? NATURE_META.hypothesis!;
-                      return (
-                        <div
-                          key={fact.factId}
-                          className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-2.5 text-xs space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${meta.cls}`}>
-                              {meta.label}
-                            </span>
-                            <span className="text-[10px] text-[var(--vita-text-secondary)]">
-                              {fact.sourceModule}
-                            </span>
-                          </div>
-                          <p className="font-medium text-[var(--vita-text-secondary)]">{fact.label}</p>
-                          <p className="font-display text-sm font-bold tabular-nums">{fact.valueText}</p>
-                        </div>
-                      );
-                    })}
+      {archivedInteractions.length > 0 && (
+        <section className="rounded-2xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-4">
+          <button type="button" aria-expanded={historyOpen} aria-controls="copilot-history-list"
+            onClick={() => { setHistoryOpen(!historyOpen); setOpenedInteractionId(null); }}
+            className="flex w-full items-center justify-between gap-3 text-left">
+            <span className="flex min-w-0 items-center gap-2">
+              <History className="h-5 w-5 shrink-0 text-[var(--vita-brand)]" aria-hidden="true" />
+              <span><span className="block font-display text-sm font-bold">Histórico de consultas ({archivedInteractions.length})</span>
+                <span className="block text-xs text-[var(--vita-text-secondary)]">Perguntas anteriores arquivadas automaticamente</span></span>
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${historyOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+          <div id="copilot-history-list" hidden={!historyOpen} className="mt-4 space-y-2">
+            {historyOpen && <PaginatedItems items={archivedInteractions} label="consultas" defaultSize={6}
+              getSearchText={item => [item.title, ...item.messages.map(m => m.content), new Date(item.createdAt).toLocaleDateString("pt-BR")].join(" ")}
+              renderItem={item => (
+                <article className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)]">
+                  <button type="button" aria-expanded={openedInteractionId === item.id} aria-controls={`copilot-history-${item.id}`}
+                    onClick={() => setOpenedInteractionId(openedInteractionId === item.id ? null : item.id)}
+                    className="flex w-full items-center justify-between gap-3 p-3 text-left">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold break-words">{item.title}</span>
+                      <span className="mt-1 block text-xs text-[var(--vita-text-secondary)]">{new Date(item.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</span>
+                    </span>
+                    <ChevronDown className={`h-4 w-4 shrink-0 ${openedInteractionId === item.id ? "rotate-180" : ""}`} aria-hidden="true" />
+                  </button>
+                  <div id={`copilot-history-${item.id}`} hidden={openedInteractionId !== item.id} className="space-y-2 p-3 pt-0">
+                    {openedInteractionId === item.id && item.messages.map(renderMessage)}
                   </div>
-                ) : null}
-              </div>
-            )} />
+                </article>
+              )} />}
           </div>
-        </section>
-      ) : (
-        <section className="rounded-3xl border border-dashed border-[var(--vita-border)] bg-[var(--vita-surface)] p-6 text-center text-xs text-[var(--vita-text-secondary)]">
-          Envie uma pergunta ou escolha um atalho acima para consultar seus números reais sem risco ao ledger.
         </section>
       )}
     </div>
