@@ -198,7 +198,7 @@ export function getPlanningOverview(params: {
     householdName: state.dataset.householdName,
     isDemoData: state.dataset.isDemoData,
     categories: state.dataset.categories,
-    accounts: state.accountsWithBalances.map((a) => ({
+    accounts: state.accountsWithBalances.filter((a) => !a.isArchived).map((a) => ({
       id: a.id,
       name: a.name,
       calculatedBalanceCents: centsToJsonString(a.calculatedBalanceCents),
@@ -614,6 +614,7 @@ export function payDebtService(input: {
   if (!debt) throw new Error("Dívida não encontrada.");
   const account = dataset.accounts.find((a) => a.id === input.accountId);
   if (!account) throw new Error("Conta pagadora não encontrada.");
+  if (account.isArchived) throw new Error("Reative a conta antes de registrar pagamentos.");
 
   const principalCents = parseBrlToCents(input.principalInput);
   const interestCents = input.interestAndFeesInput ? parseBrlToCents(input.interestAndFeesInput) : 0n;
@@ -1171,6 +1172,7 @@ export function confirmCsvImportService(input: {
 
   const account = state.dataset.accounts.find((a) => a.id === input.accountId);
   if (!account) throw new Error("Conta de destino não encontrada.");
+  if (account.isArchived) throw new Error("Reative a conta antes de importar movimentações.");
 
   const preview = previewCsvImport({
     csvContent: input.csvContent,

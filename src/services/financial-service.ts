@@ -306,7 +306,14 @@ export function getSerializedDashboard(todayOverride?: string, sessionUserId?: s
     },
     members: dataset.members,
     categories: dataset.categories,
-    accounts: accountsWithBalances.map((a) => ({
+    accounts: accountsWithBalances.filter((a) => !a.isArchived).map((a) => ({
+      ...a,
+      reconciledBalanceCents: centsToJsonString(a.reconciledBalanceCents),
+      overdraftLimitCents: centsToJsonString(a.overdraftLimitCents),
+      calculatedBalanceCents: centsToJsonString(a.calculatedBalanceCents),
+      reconciliationDiffCents: centsToJsonString(a.calculatedBalanceCents - a.reconciledBalanceCents),
+    })),
+    archivedAccounts: accountsWithBalances.filter((a) => a.isArchived).map((a) => ({
       ...a,
       reconciledBalanceCents: centsToJsonString(a.reconciledBalanceCents),
       overdraftLimitCents: centsToJsonString(a.overdraftLimitCents),
@@ -481,6 +488,32 @@ export function createAccountService(input: {
   return { accountId };
 }
 
+export function updateAccountService(input: {
+  accountId: string;
+  name?: string;
+  isArchived?: boolean;
+  sessionUserId?: string | null;
+}) {
+  const dataset = loadLocalDataset();
+  const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
+  if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
+  const account = filterAuthorizedRecords(ctx, dataset.accounts).find((a) => a.id === input.accountId);
+  if (!account) throw new Error("Conta não encontrada.");
+  const name = input.name?.trim();
+  if (input.name !== undefined && !name) throw new Error("Informe o nome da conta.");
+  if (input.isArchived === true && !account.isArchived) {
+    const balances = computeLedgerBalances(dataset.ledgerAccounts, dataset.journalEntries);
+    const balance = balances.data.rawAccountSums[account.ledgerAccountId] ?? 0n;
+    if (balance !== 0n || account.reconciledBalanceCents !== 0n) {
+      throw new Error("Zere o saldo calculado e concilie o saldo bancário antes de inativar a conta.");
+    }
+  }
+  if (name !== undefined) account.name = name;
+  if (input.isArchived !== undefined) account.isArchived = input.isArchived;
+  saveLocalDataset(dataset);
+  return { ok: true };
+}
+
 export function reconcileAccountService(input: {
   accountId: string;
   bankBalanceInput: string;
@@ -498,6 +531,7 @@ export function reconcileAccountService(input: {
     throw new Error("AUTH_FORBIDDEN");
   }
 
+  if (account.isArchived) throw new Error("Reative a conta antes de conciliá-la.");
   account.reconciledBalanceCents = parseBrlToCents(input.bankBalanceInput);
   account.reconciledAt = new Date().toISOString();
   saveLocalDataset(dataset);
@@ -587,6 +621,12 @@ export function recordTransactionService(input: {
   const amountCents = parseBrlToCents(input.amountInput);
   if (amountCents <= 0n) {
     throw new RangeError("O valor da movimentação deve ser maior que zero.");
+  }
+
+  for (const id of [input.accountId, input.destinationAccountId]) {
+    if (id && dataset.accounts.some((a) => a.id === id && a.isArchived)) {
+      throw new Error("Reative a conta antes de registrar movimentações.");
+    }
   }
 
   const status = input.status ?? "posted";
@@ -704,6 +744,7 @@ export function payCardStatementService(input: {
   if (!card) throw new Error("Cartão não encontrado.");
   const account = dataset.accounts.find((a) => a.id === input.accountId);
   if (!account) throw new Error("Conta pagadora não encontrada.");
+  if (account.isArchived) throw new Error("Reative a conta antes de registrar pagamentos.");
 
   const amountCents = parseBrlToCents(input.amountInput);
   const pair = resolveEventAccountPair("card_payment", {

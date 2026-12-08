@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Landmark } from "lucide-react";
+import { CheckCircle2, Landmark, Pencil, Archive, ArchiveRestore } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { DataNatureBadge } from "@/components/DataNatureBadge";
 import { QuickEntrySheet } from "@/components/QuickEntrySheet";
@@ -33,6 +33,33 @@ export function ContasClient({ initialData }: { initialData: SerializedDashboard
 
   const [reconcilingId, setReconcilingId] = useState<string | null>(null);
   const [bankBalanceInput, setBankBalanceInput] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const archivedAccounts = data.archivedAccounts ?? [];
+  const displayedAccounts = showArchived ? archivedAccounts : data.accounts;
+
+  async function updateAccount(accountId: string, patch: { name?: string; isArchived?: boolean }) {
+    setAccountError(null);
+    setUpdatingId(accountId);
+    try {
+      const res = await fetch("/api/accounts", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountId, ...patch }),
+      });
+      const payload = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(payload.error ?? "Não foi possível alterar a conta.");
+      setEditingId(null);
+      await refresh();
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : "Não foi possível alterar a conta.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   async function refresh() {
     const res = await fetch("/api/dashboard", { cache: "no-store" });
@@ -171,12 +198,25 @@ export function ContasClient({ initialData }: { initialData: SerializedDashboard
 
           {/* Lista de contas */}
           <div className="space-y-3 lg:col-span-2">
-            {data.accounts.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-1 text-sm">
+                {[false, true].map((archived) => (
+                  <button key={String(archived)} type="button" aria-pressed={showArchived === archived}
+                    onClick={() => { setShowArchived(archived); setEditingId(null); setReconcilingId(null); setAccountError(null); }}
+                    className={`rounded-lg px-3 py-2 font-semibold ${showArchived === archived ? "bg-[var(--vita-brand)] text-[var(--vita-on-brand)]" : "text-[var(--vita-text-secondary)]"}`}>
+                    {archived ? `Inativas (${archivedAccounts.length})` : `Ativas (${data.accounts.length})`}
+                  </button>
+                ))}
+              </div>
+              {showArchived && <span className="text-xs text-[var(--vita-text-secondary)]">Histórico preservado · reative quando necessário.</span>}
+            </div>
+            {accountError && <p role="alert" className="text-sm text-[var(--vita-risk-text)]">{accountError}</p>}
+            {displayedAccounts.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-[var(--vita-border)] bg-[var(--vita-surface)] p-6 text-sm text-[var(--vita-text-secondary)]">
-                Nenhuma conta cadastrada ainda. Crie sua primeira conta ao lado para começar.
+                {showArchived ? "Nenhuma conta inativa." : "Nenhuma conta ativa. Crie uma conta ou reative uma conta existente."}
               </div>
             ) : (
-              data.accounts.map((acc) => {
+              displayedAccounts.map((acc) => {
                 const diff = BigInt(acc.reconciliationDiffCents);
                 return (
                   <div
@@ -188,6 +228,7 @@ export function ContasClient({ initialData }: { initialData: SerializedDashboard
                         <div className="flex items-center gap-2">
                           <Landmark className="h-4 w-4 text-[var(--vita-brand)]" />
                           <h3 className="font-display text-base font-bold">{acc.name}</h3>
+                          {showArchived && <span className="rounded-md border border-[var(--vita-border)] px-2 py-0.5 text-[10px] text-[var(--vita-text-secondary)]">Inativa</span>}
                           <DataNatureBadge nature={diff === 0n ? "realized" : "unreconciled"} />
                         </div>
                         <p className="mt-0.5 text-xs text-[var(--vita-text-secondary)]">
@@ -208,6 +249,32 @@ export function ContasClient({ initialData }: { initialData: SerializedDashboard
                       </div>
                     </div>
 
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                      {editingId === acc.id ? (
+                        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void updateAccount(acc.id, { name: editName.trim() }); }}>
+                          <input aria-label="Novo nome da conta" required maxLength={120} value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="rounded-lg border border-[var(--vita-border)] bg-[var(--vita-canvas)] px-3 py-2 text-sm" />
+                          <button type="submit" disabled={!!updatingId || !editName.trim()} className="rounded-lg bg-[var(--vita-brand)] px-3 py-2 font-semibold text-[var(--vita-on-brand)]">Salvar nome</button>
+                          <button type="button" onClick={() => setEditingId(null)} disabled={!!updatingId} className="px-2 py-2">Cancelar</button>
+                        </form>
+                      ) : (
+                        <>
+                          <button type="button" disabled={!!updatingId} onClick={() => { setEditingId(acc.id); setEditName(acc.name); setAccountError(null); }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vita-border)] px-3 py-2 font-semibold hover:bg-[var(--vita-canvas)]">
+                            <Pencil className="h-3.5 w-3.5" /> Editar nome
+                          </button>
+                          <button type="button" disabled={!!updatingId} onClick={() => {
+                            if (showArchived || window.confirm("Inativar esta conta? O histórico será preservado e você poderá reativá-la.")) {
+                              void updateAccount(acc.id, { isArchived: !showArchived });
+                            }
+                          }} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--vita-border)] px-3 py-2 font-semibold hover:bg-[var(--vita-canvas)]">
+                            {showArchived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                            {showArchived ? "Reativar" : "Inativar"}
+                          </button>
+                        </>
+                      )}
+                    </div>
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--vita-border)] pt-3 text-xs">
                       <div className="flex flex-wrap gap-4 text-[var(--vita-text-secondary)]">
                         <span>
@@ -224,7 +291,7 @@ export function ContasClient({ initialData }: { initialData: SerializedDashboard
                         </span>
                       </div>
 
-                      {reconcilingId === acc.id ? (
+                      {showArchived ? null : reconcilingId === acc.id ? (
                         <div className="flex items-center gap-2">
                           <input
                             type="text"

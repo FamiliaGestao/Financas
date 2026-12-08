@@ -76,6 +76,7 @@ export interface SerializedDashboard {
     isProtected: boolean;
     visibility: Visibility;
   }>;
+  archivedAccounts?: SerializedDashboard["accounts"];
   creditCards: Array<{
     id: string;
     name: string;

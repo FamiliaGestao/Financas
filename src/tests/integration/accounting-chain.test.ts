@@ -7,6 +7,7 @@ import { PersistenceConfigurationError, resolvePersistenceMode } from "@/reposit
 import {
   addHouseholdMemberService,
   createAccountService,
+  updateAccountService,
   getSerializedDashboard,
   recordTransactionService,
   reverseTransactionService,
@@ -37,6 +38,20 @@ describe("Cycle A Audit & End-to-End Accounting Integration Chain", () => {
 
   afterEach(() => {
     resetLocalDataset();
+  });
+
+  it("renames, archives and restores accounts without replacing their identity", () => {
+    resetLocalDataset();
+    const { accountId } = createAccountService({ name: "Conta antiga", accountKind: "checking", sessionUserId: LOCAL_OWNER_ID });
+    updateAccountService({ accountId, name: "Conta renomeada", sessionUserId: LOCAL_OWNER_ID });
+    updateAccountService({ accountId, isArchived: true, sessionUserId: LOCAL_OWNER_ID });
+    const archived = getSerializedDashboard(undefined, LOCAL_OWNER_ID);
+    expect(archived.accounts.some((a) => a.id === accountId)).toBe(false);
+    expect(archived.archivedAccounts?.find((a) => a.id === accountId)?.name).toBe("Conta renomeada");
+    updateAccountService({ accountId, isArchived: false, sessionUserId: LOCAL_OWNER_ID });
+    expect(getSerializedDashboard(undefined, LOCAL_OWNER_ID).accounts.find((a) => a.id === accountId)?.name).toBe("Conta renomeada");
+    const funded = createAccountService({ name: "Com saldo", accountKind: "checking", initialBalanceInput: "100,00", sessionUserId: LOCAL_OWNER_ID });
+    expect(() => updateAccountService({ accountId: funded.accountId, isArchived: true, sessionUserId: LOCAL_OWNER_ID })).toThrow("Zere o saldo");
   });
 
   it("blocks silent fallback to LocalStore in remote/Vercel/production runtimes without Supabase config", () => {
