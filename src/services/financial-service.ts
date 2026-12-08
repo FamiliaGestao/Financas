@@ -57,7 +57,7 @@ function getOrCreateStatement(
   );
   if (!statement) {
     statement = {
-      id: `st-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       creditCardId: card.id,
       cycleYear: cycle.cycleYear,
@@ -101,7 +101,7 @@ function getOrCreateStatementForDueDate(
     const closingDayClamped = Math.min(card.closingDay, new Date(Date.UTC(cycleYear, cycleMonth, 0)).getUTCDate());
     const closingDate = `${String(cycleYear).padStart(4, "0")}-${String(cycleMonth).padStart(2, "0")}-${String(closingDayClamped).padStart(2, "0")}`;
     statement = {
-      id: `st-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       creditCardId: card.id,
       cycleYear,
@@ -406,8 +406,8 @@ export function createAccountService(input: {
     throw new Error("AUTH_FORBIDDEN: papel viewer não permite criar contas.");
   }
 
-  const accountId = `acc-${crypto.randomUUID()}`;
-  const ledgerAccountId = `la-${crypto.randomUUID()}`;
+  const accountId = crypto.randomUUID();
+  const ledgerAccountId = crypto.randomUUID();
   const visibility = input.visibility ?? "shared";
   const initialBalanceCents = input.initialBalanceInput ? parseBrlToCents(input.initialBalanceInput) : 0n;
   const overdraftLimitCents = input.overdraftLimitInput ? parseBrlToCents(input.overdraftLimitInput) : 0n;
@@ -443,7 +443,7 @@ export function createAccountService(input: {
     const debitAccountId = initialBalanceCents > 0n ? ledgerAccountId : "la-equity-opening";
     const creditAccountId = initialBalanceCents > 0n ? "la-equity-opening" : ledgerAccountId;
     const je = buildDoubleEntry({
-      id: `je-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       entryDate: getTodayIso(),
       description: `Saldo inicial — ${input.name.trim()}`,
@@ -458,7 +458,7 @@ export function createAccountService(input: {
     dataset.journalEntries.push(je);
 
     dataset.transactions.push({
-      id: `tx-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       kind: "opening_balance",
       status: "posted",
@@ -520,8 +520,8 @@ export function createCreditCardService(input: {
     throw new Error("AUTH_FORBIDDEN");
   }
 
-  const cardId = `cc-${crypto.randomUUID()}`;
-  const liabilityLedgerAccountId = `la-cc-${crypto.randomUUID()}`;
+  const cardId = crypto.randomUUID();
+  const liabilityLedgerAccountId = crypto.randomUUID();
   const visibility = input.visibility ?? "shared";
 
   dataset.ledgerAccounts.push({
@@ -591,7 +591,7 @@ export function recordTransactionService(input: {
 
   const status = input.status ?? "posted";
   const visibility = input.visibility ?? "shared";
-  const txId = `tx-${crypto.randomUUID()}`;
+  const txId = crypto.randomUUID();
   const installmentCount = input.installmentCount ?? 1;
 
   let journalEntryId: string | null = null;
@@ -616,7 +616,7 @@ export function recordTransactionService(input: {
     });
 
     const je = buildDoubleEntry({
-      id: `je-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: dataset.householdId,
       entryDate: input.purchaseDate,
       description: input.description.trim(),
@@ -712,7 +712,7 @@ export function payCardStatementService(input: {
   });
 
   const je = buildDoubleEntry({
-    id: `je-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     entryDate: input.paymentDate,
     description: `Pagamento fatura ${card.name} (${String(statement.cycleMonth).padStart(2, "0")}/${statement.cycleYear})`,
@@ -725,7 +725,7 @@ export function payCardStatementService(input: {
   });
   dataset.journalEntries.push(je);
 
-  const paymentId = `pay-${crypto.randomUUID()}`;
+  const paymentId = crypto.randomUUID();
   const applied = applyStatementPayment({
     statement,
     payment: {
@@ -753,7 +753,7 @@ export function payCardStatementService(input: {
   });
 
   dataset.transactions.push({
-    id: `tx-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     kind: "card_payment",
     status: "posted",
@@ -806,7 +806,7 @@ export function reverseTransactionService(input: {
     if (origEntry && origEntry.status === "posted") {
       const { updatedOriginal, reversalEntry } = buildReversalEntry({
         original: origEntry,
-        reversalId: `je-${crypto.randomUUID()}`,
+        reversalId: crypto.randomUUID(),
         reversalDate: getTodayIso(),
         reason: input.reason,
         reversedBy: ctx.userId,
@@ -831,7 +831,7 @@ export function reverseTransactionService(input: {
     }
   }
 
-  const refundTxId = `tx-${crypto.randomUUID()}`;
+  const refundTxId = crypto.randomUUID();
   dataset.transactions.push({
     id: refundTxId,
     householdId: dataset.householdId,
@@ -856,7 +856,7 @@ export function reverseTransactionService(input: {
   });
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     actorUserId: ctx.userId,
     action: "transaction.reverse",
@@ -885,7 +885,7 @@ export function createIncomeSourceService(input: {
   const ctx = resolveDatasetSecurityContext(dataset, input.sessionUserId);
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
 
-  const id = `inc-${crypto.randomUUID()}`;
+  const id = crypto.randomUUID();
   dataset.incomeSources.push({
     id,
     householdId: dataset.householdId,
@@ -953,7 +953,7 @@ export function addHouseholdMemberService(input: {
     throw new Error("AUTH_FORBIDDEN: apenas owner ou partner podem convidar integrantes.");
   }
 
-  const memberId = `mem-${crypto.randomUUID()}`;
+  const memberId = crypto.randomUUID();
   const userId = dataset.members.length === 1 ? LOCAL_PARTNER_ID : crypto.randomUUID();
   dataset.members.push({
     id: memberId,
@@ -995,7 +995,7 @@ export function updateHouseholdMemberRoleService(input: {
   target.role = input.role;
   target.status = input.status;
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     actorUserId: ctx.userId,
     action: "household.member_updated",
@@ -1016,7 +1016,7 @@ export function updatePrivacySettingsService(input: {
   if (!canWriteRole(ctx.role)) throw new Error("AUTH_FORBIDDEN");
   dataset.aiConsentEnabled = input.aiConsentEnabled;
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: dataset.householdId,
     actorUserId: ctx.userId,
     action: "privacy.ai_consent_updated",

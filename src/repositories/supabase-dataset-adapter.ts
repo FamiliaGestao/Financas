@@ -1357,58 +1357,259 @@ export async function syncRemoteDatasetChanges(params: {
     assertDbSuccess(error, "categories.update");
   }
 
+  // 2b. Recurrences (read diff before atomic financial unit so empty checks stay clean)
   const laDiff = diffById(before.ledgerAccounts, after.ledgerAccounts);
-  if (laDiff.added.length > 0) {
-    const { error } = await supabase.from("ledger_accounts").insert(
-      laDiff.added.map((la) => ({
-        id: codec.toDb(la.id),
-        household_id: householdId,
-        name: la.name,
-        account_type: la.accountType,
-        visibility: la.visibility,
-        owner_user_id: userId,
-        is_active: true,
-      })),
-    );
-    assertDbSuccess(error, "ledger_accounts.insert");
-  }
-
-  // 3. Accounts, Income Sources, Credit Cards, Statements
   const accDiff = diffById(before.accounts, after.accounts);
-  if (accDiff.added.length > 0) {
-    const { error } = await supabase.from("accounts").insert(
-      accDiff.added.map((a) => ({
-        id: codec.toDb(a.id),
-        household_id: householdId,
-        name: a.name,
-        account_kind: a.accountKind,
-        ledger_account_id: codec.toDb(a.ledgerAccountId),
-        reconciled_balance_cents: centsToJsonString(a.reconciledBalanceCents),
-        reconciled_at: a.reconciledAt ?? null,
-        overdraft_limit_cents: centsToJsonString(a.overdraftLimitCents),
-        is_protected: a.isProtected,
-        visibility: a.visibility,
-        owner_user_id: userId,
-        is_archived: a.isArchived,
+  const cardDiff = diffById(before.creditCards, after.creditCards);
+  const stmtDiff = diffById(before.statements, after.statements);
+  const jeDiff = diffById(before.journalEntries, after.journalEntries);
+  const newPosts = jeDiff.added.filter((je) => !je.reversesEntryId);
+  const newReversals = jeDiff.added.filter((je) => Boolean(je.reversesEntryId));
+  const txDiff = diffById(before.transactions, after.transactions);
+  const instDiff = diffById(before.installments, after.installments);
+  const spDiff = diffById(before.statementPayments, after.statementPayments);
+  const debtDiff = diffById(before.debts, after.debts);
+  const dpDiff = diffById(before.debtPayments, after.debtPayments);
+
+  const beforeAccMap = new Map(before.accounts.map((a) => [a.id, a]));
+  const beforeStmtMap = new Map(before.statements.map((s) => [s.id, s]));
+  const beforeDebtMap = new Map(before.debts.map((d) => [d.id, d]));
+
+  const hasFinancialUnitChanges =
+    laDiff.added.length > 0 ||
+    accDiff.added.length > 0 ||
+    accDiff.updated.length > 0 ||
+    cardDiff.added.length > 0 ||
+    cardDiff.updated.length > 0 ||
+    stmtDiff.added.length > 0 ||
+    stmtDiff.updated.length > 0 ||
+    newPosts.length > 0 ||
+    newReversals.length > 0 ||
+    txDiff.added.length > 0 ||
+    txDiff.updated.length > 0 ||
+    instDiff.added.length > 0 ||
+    instDiff.updated.length > 0 ||
+    spDiff.added.length > 0 ||
+    debtDiff.added.length > 0 ||
+    debtDiff.updated.length > 0 ||
+    dpDiff.added.length > 0;
+
+  // 3. Atomic Financial Unit Commit (ACID single transaction: ledger + accounts + cards + statements + tx + installments + debts)
+  if (hasFinancialUnitChanges) {
+    const financialUnitPayload = {
+      ledgerAccountsAdded: laDiff.added.map((la) => ({
+        id: codec.toDb(la.id),
+        name: la.name,
+        accountType: la.accountType,
+        visibility: la.visibility,
       })),
-    );
-    assertDbSuccess(error, "accounts.insert");
-  }
-  for (const a of accDiff.updated) {
-    const { error } = await supabase
-      .from("accounts")
-      .update({
+      accountsAdded: accDiff.added.map((a) => ({
+        id: codec.toDb(a.id),
         name: a.name,
-        reconciled_balance_cents: centsToJsonString(a.reconciledBalanceCents),
-        reconciled_at: a.reconciledAt ?? null,
-        overdraft_limit_cents: centsToJsonString(a.overdraftLimitCents),
-        is_protected: a.isProtected,
-        is_archived: a.isArchived,
-      })
-      .eq("id", codec.toDb(a.id));
-    assertDbSuccess(error, "accounts.update");
+        accountKind: a.accountKind,
+        ledgerAccountId: codec.toDb(a.ledgerAccountId),
+        reconciledBalanceCents: centsToJsonString(a.reconciledBalanceCents),
+        reconciledAt: a.reconciledAt ?? null,
+        overdraftLimitCents: centsToJsonString(a.overdraftLimitCents),
+        isProtected: a.isProtected,
+        visibility: a.visibility,
+        isArchived: a.isArchived,
+      })),
+      accountsUpdated: accDiff.updated.map((a) => {
+        const prev = beforeAccMap.get(a.id);
+        return {
+          id: codec.toDb(a.id),
+          expectedReconciledBalanceCents: prev
+            ? centsToJsonString(prev.reconciledBalanceCents)
+            : undefined,
+          name: a.name,
+          reconciledBalanceCents: centsToJsonString(a.reconciledBalanceCents),
+          reconciledAt: a.reconciledAt ?? null,
+          overdraftLimitCents: centsToJsonString(a.overdraftLimitCents),
+          isProtected: a.isProtected,
+          isArchived: a.isArchived,
+        };
+      }),
+      creditCardsAdded: cardDiff.added.map((cc) => ({
+        id: codec.toDb(cc.id),
+        name: cc.name,
+        last4: cc.last4 ?? null,
+        limitCents: centsToJsonString(cc.limitCents),
+        closingDay: cc.closingDay,
+        dueDay: cc.dueDay,
+        liabilityLedgerAccountId: codec.toDb(cc.liabilityLedgerAccountId),
+        defaultPaymentAccountId: codec.toDbOrNull(cc.defaultPaymentAccountId),
+        recognitionPolicy: cc.recognitionPolicy,
+        visibility: cc.visibility,
+        isArchived: cc.isArchived,
+      })),
+      creditCardsUpdated: cardDiff.updated.map((cc) => ({
+        id: codec.toDb(cc.id),
+        name: cc.name,
+        limitCents: centsToJsonString(cc.limitCents),
+        closingDay: cc.closingDay,
+        dueDay: cc.dueDay,
+        defaultPaymentAccountId: codec.toDbOrNull(cc.defaultPaymentAccountId),
+        isArchived: cc.isArchived,
+      })),
+      statementsAdded: stmtDiff.added.map((st) => ({
+        id: codec.toDb(st.id),
+        creditCardId: codec.toDb(st.creditCardId),
+        cycleYear: st.cycleYear,
+        cycleMonth: st.cycleMonth,
+        closingDate: st.closingDate,
+        dueDate: st.dueDate,
+        totalCents: centsToJsonString(st.totalCents),
+        paidCents: centsToJsonString(st.paidCents),
+        creditSurplusCents: centsToJsonString(st.creditSurplusCents),
+        status: st.status,
+        visibility: st.visibility,
+      })),
+      statementsUpdated: stmtDiff.updated.map((st) => {
+        const prev = beforeStmtMap.get(st.id);
+        return {
+          id: codec.toDb(st.id),
+          deltaTotalCents: centsToJsonString(st.totalCents - (prev?.totalCents ?? st.totalCents)),
+          deltaPaidCents: centsToJsonString(st.paidCents - (prev?.paidCents ?? st.paidCents)),
+          deltaSurplusCents: centsToJsonString(
+            st.creditSurplusCents - (prev?.creditSurplusCents ?? st.creditSurplusCents),
+          ),
+          status: st.status,
+        };
+      }),
+      journalEntriesAdded: newPosts.map((je) => ({
+        logicalId: je.id,
+        entryDate: je.entryDate,
+        description: je.description,
+        eventType: je.eventType,
+        postings: je.postings.map((p) => ({
+          ledger_account_id: codec.toDb(p.ledgerAccountId),
+          amount_cents: centsToJsonString(p.amountCents),
+        })),
+        idempotencyKey: je.idempotencyKey ?? je.id,
+        visibility: je.visibility,
+      })),
+      journalReversalsAdded: newReversals.map((rev) => ({
+        logicalId: rev.id,
+        reversesEntryId: rev.reversesEntryId ? codec.toDb(rev.reversesEntryId) : null,
+        reversalDate: rev.entryDate,
+        reason: rev.reversalReason ?? "Estorno solicitado pelo usuário",
+      })),
+      transactionsAdded: sortTransactionsTopological(txDiff.added).map((tx) => ({
+        id: codec.toDb(tx.id),
+        idempotencyKey: tx.idempotencyKey ?? tx.id,
+        kind: tx.kind,
+        status: tx.status,
+        description: tx.description,
+        amountCents: centsToJsonString(tx.amountCents),
+        purchaseDate: tx.purchaseDate,
+        dueDate: tx.dueDate ?? null,
+        settledDate: tx.settledDate ?? null,
+        paymentMethod: tx.paymentMethod,
+        accountId: codec.toDbOrNull(tx.accountId),
+        destinationAccountId: codec.toDbOrNull(tx.destinationAccountId),
+        creditCardId: codec.toDbOrNull(tx.creditCardId),
+        categoryId: codec.toDbOrNull(tx.categoryId),
+        incomeSourceId: codec.toDbOrNull(tx.incomeSourceId),
+        recurringId: codec.toDbOrNull(tx.recurringId),
+        parentTransactionId: codec.toDbOrNull(tx.parentTransactionId),
+        reversedTransactionId: codec.toDbOrNull(tx.reversedTransactionId),
+        journalEntryId: tx.journalEntryId ?? null,
+        installmentCount: Math.min(120, Math.max(1, tx.installmentCount || 1)),
+        notes: tx.notes ?? null,
+        dataStatus: tx.dataStatus,
+        visibility: tx.visibility,
+      })),
+      transactionsUpdated: txDiff.updated.map((tx) => ({
+        id: codec.toDb(tx.id),
+        status: tx.status,
+        description: tx.description,
+        categoryId: codec.toDbOrNull(tx.categoryId),
+        settledDate: tx.settledDate ?? null,
+        notes: tx.notes ?? null,
+        dataStatus: tx.dataStatus,
+      })),
+      installmentsAdded: instDiff.added.map((i) => ({
+        id: codec.toDb(i.id),
+        transactionId: codec.toDb(i.transactionId),
+        creditCardId: codec.toDb(i.creditCardId),
+        statementId: codec.toDbOrNull(i.statementId),
+        installmentNumber: i.installmentNumber,
+        totalInstallments: i.totalInstallments,
+        amountCents: centsToJsonString(i.amountCents),
+        dueDate: i.dueDate,
+        status: i.status,
+      })),
+      installmentsUpdated: instDiff.updated.map((i) => ({
+        id: codec.toDb(i.id),
+        statementId: codec.toDbOrNull(i.statementId),
+        status: i.status,
+      })),
+      statementPaymentsAdded: spDiff.added.map((sp) => ({
+        id: codec.toDb(sp.id),
+        statementId: codec.toDb(sp.statementId),
+        creditCardId: codec.toDb(sp.creditCardId),
+        accountId: codec.toDb(sp.accountId),
+        amountCents: centsToJsonString(sp.amountCents),
+        paymentDate: sp.paymentDate,
+        paymentKind: sp.paymentKind,
+        journalEntryId: sp.journalEntryId,
+      })),
+      debtsAdded: debtDiff.added.map((d) => ({
+        id: codec.toDb(d.id),
+        creditor: d.creditor,
+        debtType: d.debtType,
+        originalAmountCents:
+          d.originalAmountCents !== null ? centsToJsonString(d.originalAmountCents) : null,
+        currentBalanceCents: centsToJsonString(d.currentBalanceCents),
+        monthlyInterestRateBps: d.monthlyInterestRateBps,
+        annualCetBps: d.annualCetBps,
+        totalInstallments: d.totalInstallments,
+        remainingInstallments: d.remainingInstallments,
+        installmentAmountCents:
+          d.installmentAmountCents !== null ? centsToJsonString(d.installmentAmountCents) : null,
+        dueDay: d.dueDay,
+        informedPayoffCents:
+          d.informedPayoffCents !== null ? centsToJsonString(d.informedPayoffCents) : null,
+        contractTerms: d.contractTerms ?? null,
+        status: d.status,
+        dataStatus: d.dataStatus,
+        visibility: d.visibility,
+      })),
+      debtsUpdated: debtDiff.updated.map((d) => {
+        const prev = beforeDebtMap.get(d.id);
+        const deltaPrincipal = prev ? prev.currentBalanceCents - d.currentBalanceCents : 0n;
+        const deltaRem =
+          prev && prev.remainingInstallments !== null && d.remainingInstallments !== null
+            ? prev.remainingInstallments - d.remainingInstallments
+            : 0;
+        return {
+          id: codec.toDb(d.id),
+          deltaPrincipalCents: centsToJsonString(deltaPrincipal),
+          deltaRemainingInstallments: deltaRem,
+          status: d.status,
+          dataStatus: d.dataStatus,
+        };
+      }),
+      debtPaymentsAdded: dpDiff.added.map((dp) => ({
+        id: codec.toDb(dp.id),
+        debtId: codec.toDb(dp.debtId),
+        accountId: codec.toDb(dp.accountId),
+        paymentDate: dp.paymentDate,
+        principalCents: centsToJsonString(dp.principalCents),
+        interestAndFeesCents: centsToJsonString(dp.interestAndFeesCents),
+        journalEntryId: dp.journalEntryId ?? null,
+      })),
+    };
+
+    const { error: commitErr } = await supabase.rpc("vita_commit_financial_unit", {
+      p_household_id: householdId,
+      p_payload: financialUnitPayload,
+    });
+    assertDbSuccess(commitErr, "vita_commit_financial_unit");
   }
 
+  // 4. Income Sources & Recurrences (post-accounts/cards commit)
   const incDiff = diffById(before.incomeSources, after.incomeSources);
   if (incDiff.added.length > 0) {
     const { error } = await supabase.from("income_sources").insert(
@@ -1448,122 +1649,6 @@ export async function syncRemoteDatasetChanges(params: {
     assertDbSuccess(error, "income_sources.update");
   }
 
-  const cardDiff = diffById(before.creditCards, after.creditCards);
-  if (cardDiff.added.length > 0) {
-    const { error } = await supabase.from("credit_cards").insert(
-      cardDiff.added.map((cc) => ({
-        id: codec.toDb(cc.id),
-        household_id: householdId,
-        name: cc.name,
-        last4: cc.last4 ?? null,
-        limit_cents: centsToJsonString(cc.limitCents),
-        closing_day: cc.closingDay,
-        due_day: cc.dueDay,
-        liability_ledger_account_id: codec.toDb(cc.liabilityLedgerAccountId),
-        default_payment_account_id: codec.toDbOrNull(cc.defaultPaymentAccountId),
-        recognition_policy: cc.recognitionPolicy,
-        visibility: cc.visibility,
-        owner_user_id: userId,
-        is_archived: cc.isArchived,
-      })),
-    );
-    assertDbSuccess(error, "credit_cards.insert");
-  }
-  for (const cc of cardDiff.updated) {
-    const { error } = await supabase
-      .from("credit_cards")
-      .update({
-        name: cc.name,
-        limit_cents: centsToJsonString(cc.limitCents),
-        closing_day: cc.closingDay,
-        due_day: cc.dueDay,
-        default_payment_account_id: codec.toDbOrNull(cc.defaultPaymentAccountId),
-        is_archived: cc.isArchived,
-      })
-      .eq("id", codec.toDb(cc.id));
-    assertDbSuccess(error, "credit_cards.update");
-  }
-
-  const stmtDiff = diffById(before.statements, after.statements);
-  if (stmtDiff.added.length > 0) {
-    const { error } = await supabase.from("credit_card_statements").insert(
-      stmtDiff.added.map((st) => ({
-        id: codec.toDb(st.id),
-        household_id: householdId,
-        credit_card_id: codec.toDb(st.creditCardId),
-        cycle_year: st.cycleYear,
-        cycle_month: st.cycleMonth,
-        closing_date: st.closingDate,
-        due_date: st.dueDate,
-        total_cents: centsToJsonString(st.totalCents),
-        paid_cents: centsToJsonString(st.paidCents),
-        credit_surplus_cents: centsToJsonString(st.creditSurplusCents),
-        status: st.status,
-        visibility: st.visibility,
-        owner_user_id: userId,
-      })),
-    );
-    assertDbSuccess(error, "credit_card_statements.insert");
-  }
-  for (const st of stmtDiff.updated) {
-    const { error } = await supabase
-      .from("credit_card_statements")
-      .update({
-        total_cents: centsToJsonString(st.totalCents),
-        paid_cents: centsToJsonString(st.paidCents),
-        credit_surplus_cents: centsToJsonString(st.creditSurplusCents),
-        status: st.status,
-      })
-      .eq("id", codec.toDb(st.id));
-    assertDbSuccess(error, "credit_card_statements.update");
-  }
-
-  // 4. Ledger Journal Entries (RPC SECURITY DEFINER only!)
-  const jeLogicalToActualUuid = new Map<string, string>();
-  const resolveJeUuid = (jeId: string | null | undefined): string | null => {
-    if (!jeId) return null;
-    return jeLogicalToActualUuid.get(jeId) ?? codec.toDb(jeId);
-  };
-
-  const jeDiff = diffById(before.journalEntries, after.journalEntries);
-  const newPosts = jeDiff.added.filter((je) => !je.reversesEntryId);
-  const newReversals = jeDiff.added.filter((je) => Boolean(je.reversesEntryId));
-
-  for (const je of newPosts) {
-    const { data: createdUuid, error } = await supabase.rpc("vita_post_journal_entry", {
-      p_household_id: householdId,
-      p_entry_date: je.entryDate,
-      p_description: je.description,
-      p_event_type: je.eventType,
-      p_postings: je.postings.map((p) => ({
-        ledger_account_id: codec.toDb(p.ledgerAccountId),
-        amount_cents: centsToJsonString(p.amountCents),
-      })),
-      p_idempotency_key: je.idempotencyKey ?? je.id,
-      p_visibility: je.visibility,
-    });
-    assertDbSuccess(error, "vita_post_journal_entry");
-    if (createdUuid) {
-      jeLogicalToActualUuid.set(je.id, String(createdUuid));
-    }
-  }
-
-  for (const rev of newReversals) {
-    const origUuid = resolveJeUuid(rev.reversesEntryId);
-    if (!origUuid) continue;
-    const { data: revUuid, error } = await supabase.rpc("vita_reverse_journal_entry", {
-      p_household_id: householdId,
-      p_entry_id: origUuid,
-      p_reversal_date: rev.entryDate,
-      p_reason: rev.reversalReason ?? "Estorno solicitado pelo usuário",
-    });
-    assertDbSuccess(error, "vita_reverse_journal_entry");
-    if (revUuid) {
-      jeLogicalToActualUuid.set(rev.id, String(revUuid));
-    }
-  }
-
-  // 5. Recurrences, Transactions, Installments, Statement Payments
   const recDiff = diffById(before.recurrences, after.recurrences);
   if (recDiff.added.length > 0) {
     const { error } = await supabase.from("recurring_transactions").insert(
@@ -1600,101 +1685,6 @@ export async function syncRemoteDatasetChanges(params: {
     assertDbSuccess(error, "recurring_transactions.update");
   }
 
-  const txDiff = diffById(before.transactions, after.transactions);
-  for (const tx of sortTransactionsTopological(txDiff.added)) {
-    const { error } = await supabase.from("transactions").insert({
-      id: codec.toDb(tx.id),
-      household_id: householdId,
-      idempotency_key: tx.idempotencyKey ?? tx.id,
-      kind: tx.kind,
-      status: tx.status,
-      description: tx.description,
-      amount_cents: centsToJsonString(tx.amountCents),
-      purchase_date: tx.purchaseDate,
-      due_date: tx.dueDate ?? null,
-      settled_date: tx.settledDate ?? null,
-      payment_method: tx.paymentMethod,
-      account_id: codec.toDbOrNull(tx.accountId),
-      destination_account_id: codec.toDbOrNull(tx.destinationAccountId),
-      credit_card_id: codec.toDbOrNull(tx.creditCardId),
-      category_id: codec.toDbOrNull(tx.categoryId),
-      income_source_id: codec.toDbOrNull(tx.incomeSourceId),
-      recurring_id: codec.toDbOrNull(tx.recurringId),
-      parent_transaction_id: codec.toDbOrNull(tx.parentTransactionId),
-      reversed_transaction_id: codec.toDbOrNull(tx.reversedTransactionId),
-      journal_entry_id: resolveJeUuid(tx.journalEntryId),
-      installment_count: Math.min(120, Math.max(1, tx.installmentCount || 1)),
-      notes: tx.notes ?? null,
-      data_status: tx.dataStatus,
-      visibility: tx.visibility,
-      owner_user_id: userId,
-      created_by: userId,
-    });
-    assertDbSuccess(error, "transactions.insert");
-  }
-  for (const tx of txDiff.updated) {
-    const { error } = await supabase
-      .from("transactions")
-      .update({
-        status: tx.status,
-        description: tx.description,
-        category_id: codec.toDbOrNull(tx.categoryId),
-        settled_date: tx.settledDate ?? null,
-        notes: tx.notes ?? null,
-        data_status: tx.dataStatus,
-      })
-      .eq("id", codec.toDb(tx.id));
-    assertDbSuccess(error, "transactions.update");
-  }
-
-  const instDiff = diffById(before.installments, after.installments);
-  if (instDiff.added.length > 0) {
-    const { error } = await supabase.from("installments").insert(
-      instDiff.added.map((i) => ({
-        id: codec.toDb(i.id),
-        household_id: householdId,
-        transaction_id: codec.toDb(i.transactionId),
-        credit_card_id: codec.toDb(i.creditCardId),
-        statement_id: codec.toDbOrNull(i.statementId),
-        installment_number: i.installmentNumber,
-        total_installments: i.totalInstallments,
-        amount_cents: centsToJsonString(i.amountCents),
-        due_date: i.dueDate,
-        status: i.status,
-      })),
-    );
-    assertDbSuccess(error, "installments.insert");
-  }
-  for (const i of instDiff.updated) {
-    const { error } = await supabase
-      .from("installments")
-      .update({
-        statement_id: codec.toDbOrNull(i.statementId),
-        status: i.status,
-      })
-      .eq("id", codec.toDb(i.id));
-    assertDbSuccess(error, "installments.update");
-  }
-
-  const spDiff = diffById(before.statementPayments, after.statementPayments);
-  if (spDiff.added.length > 0) {
-    const { error } = await supabase.from("credit_card_statement_payments").insert(
-      spDiff.added.map((sp) => ({
-        id: codec.toDb(sp.id),
-        household_id: householdId,
-        statement_id: codec.toDb(sp.statementId),
-        credit_card_id: codec.toDb(sp.creditCardId),
-        account_id: codec.toDb(sp.accountId),
-        amount_cents: centsToJsonString(sp.amountCents),
-        payment_date: sp.paymentDate,
-        payment_kind: sp.paymentKind,
-        journal_entry_id: resolveJeUuid(sp.journalEntryId)!,
-        created_by: userId,
-      })),
-    );
-    assertDbSuccess(error, "credit_card_statement_payments.insert");
-  }
-
   // 6. Reserves, Goals, Goal Allocations (RPC)
   const resDiff = diffById(before.reserves, after.reserves);
   if (resDiff.added.length > 0) {
@@ -1712,8 +1702,10 @@ export async function syncRemoteDatasetChanges(params: {
     );
     assertDbSuccess(error, "financial_reserves.insert");
   }
+  const beforeResOccMap = new Map(before.reserves.map((r) => [r.id, r]));
   for (const r of resDiff.updated) {
-    const { error } = await supabase
+    const prev = beforeResOccMap.get(r.id);
+    let query = supabase
       .from("financial_reserves")
       .update({
         name: r.name,
@@ -1721,7 +1713,17 @@ export async function syncRemoteDatasetChanges(params: {
         is_protected: r.isProtected,
       })
       .eq("id", codec.toDb(r.id));
+    if (prev) {
+      query = query.eq("balance_cents", centsToJsonString(prev.balanceCents));
+    }
+    const { data: updatedRows, error } = await query.select("id");
     assertDbSuccess(error, "financial_reserves.update");
+    if (prev && (!updatedRows || updatedRows.length === 0)) {
+      throw new RepositoryOperationError(
+        "CONCURRENT_MODIFICATION_CONFLICT",
+        `CONCURRENT_MODIFICATION_CONFLICT: reserve ${r.id} modified concurrently`,
+      );
+    }
   }
 
   const goalDiff = diffById(before.goals, after.goals);
@@ -1819,7 +1821,8 @@ export async function syncRemoteDatasetChanges(params: {
   }
   for (const b of budDiff.updated) {
     const bUuid = codec.toDb(b.id);
-    const { error } = await supabase
+    const prevBudget = before.budgets.find((x) => x.id === b.id);
+    let bQuery = supabase
       .from("budgets")
       .update({
         name: b.name,
@@ -1831,9 +1834,17 @@ export async function syncRemoteDatasetChanges(params: {
         approved_at: b.approvedAt ?? null,
       })
       .eq("id", bUuid);
+    if (prevBudget) {
+      bQuery = bQuery.eq("status", prevBudget.status);
+    }
+    const { data: bUpdatedRows, error } = await bQuery.select("id");
     assertDbSuccess(error, "budgets.update");
-
-    const prevBudget = before.budgets.find((x) => x.id === b.id);
+    if (prevBudget && (!bUpdatedRows || bUpdatedRows.length === 0)) {
+      throw new RepositoryOperationError(
+        "CONCURRENT_MODIFICATION_CONFLICT",
+        `CONCURRENT_MODIFICATION_CONFLICT: budget ${b.id} status changed concurrently`,
+      );
+    }
     if (prevBudget && jsonVal(prevBudget.categories) !== jsonVal(b.categories)) {
       await supabase.from("budget_categories").delete().eq("budget_id", bUuid);
       if (b.categories.length > 0) {
@@ -1876,65 +1887,7 @@ export async function syncRemoteDatasetChanges(params: {
     assertDbSuccess(error, "seasonal_events.insert");
   }
 
-  const debtDiff = diffById(before.debts, after.debts);
-  if (debtDiff.added.length > 0) {
-    const { error } = await supabase.from("debts").insert(
-      debtDiff.added.map((d) => ({
-        id: codec.toDb(d.id),
-        household_id: householdId,
-        creditor: d.creditor,
-        debt_type: d.debtType,
-        original_amount_cents:
-          d.originalAmountCents !== null ? centsToJsonString(d.originalAmountCents) : null,
-        current_balance_cents: centsToJsonString(d.currentBalanceCents),
-        monthly_interest_rate_bps: d.monthlyInterestRateBps,
-        annual_cet_bps: d.annualCetBps,
-        total_installments: d.totalInstallments,
-        remaining_installments: d.remainingInstallments,
-        installment_amount_cents:
-          d.installmentAmountCents !== null ? centsToJsonString(d.installmentAmountCents) : null,
-        due_day: d.dueDay,
-        informed_payoff_cents:
-          d.informedPayoffCents !== null ? centsToJsonString(d.informedPayoffCents) : null,
-        contract_terms: d.contractTerms ?? null,
-        status: d.status,
-        data_status: d.dataStatus,
-        visibility: d.visibility,
-        owner_user_id: userId,
-      })),
-    );
-    assertDbSuccess(error, "debts.insert");
-  }
-  for (const d of debtDiff.updated) {
-    const { error } = await supabase
-      .from("debts")
-      .update({
-        current_balance_cents: centsToJsonString(d.currentBalanceCents),
-        remaining_installments: d.remainingInstallments,
-        status: d.status,
-        data_status: d.dataStatus,
-      })
-      .eq("id", codec.toDb(d.id));
-    assertDbSuccess(error, "debts.update");
-  }
-
-  const dpDiff = diffById(before.debtPayments, after.debtPayments);
-  if (dpDiff.added.length > 0) {
-    const { error } = await supabase.from("debt_payments").insert(
-      dpDiff.added.map((dp) => ({
-        id: codec.toDb(dp.id),
-        household_id: householdId,
-        debt_id: codec.toDb(dp.debtId),
-        account_id: codec.toDb(dp.accountId),
-        payment_date: dp.paymentDate,
-        principal_cents: centsToJsonString(dp.principalCents),
-        interest_and_fees_cents: centsToJsonString(dp.interestAndFeesCents),
-        journal_entry_id: resolveJeUuid(dp.journalEntryId),
-        created_by: userId,
-      })),
-    );
-    assertDbSuccess(error, "debt_payments.insert");
-  }
+  // Debts & Debt Payments committed atomically inside vita_commit_financial_unit above.
 
   const assetDiff = diffById(before.assets, after.assets);
   if (assetDiff.added.length > 0) {
@@ -2077,7 +2030,8 @@ export async function syncRemoteDatasetChanges(params: {
     assertDbSuccess(error, "monthly_closures.insert");
   }
   for (const c of cloDiff.updated) {
-    const { error } = await supabase
+    const prevClosure = before.monthlyClosures.find((x) => x.id === c.id);
+    let cloQuery = supabase
       .from("monthly_closures")
       .update({
         status: c.status,
@@ -2086,7 +2040,17 @@ export async function syncRemoteDatasetChanges(params: {
         reopen_reason: c.reopenReason ?? null,
       })
       .eq("id", codec.toDb(c.id));
+    if (prevClosure) {
+      cloQuery = cloQuery.eq("status", prevClosure.status);
+    }
+    const { data: cloUpdatedRows, error } = await cloQuery.select("id");
     assertDbSuccess(error, "monthly_closures.update");
+    if (prevClosure && (!cloUpdatedRows || cloUpdatedRows.length === 0)) {
+      throw new RepositoryOperationError(
+        "CONCURRENT_MODIFICATION_CONFLICT",
+        `CONCURRENT_MODIFICATION_CONFLICT: monthly closure ${c.id} modified concurrently`,
+      );
+    }
   }
 
   const snapDiff = diffById(before.financialSnapshots, after.financialSnapshots);

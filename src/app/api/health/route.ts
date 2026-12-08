@@ -13,8 +13,8 @@ export async function GET() {
     {
       status: persistenceMode === "error" ? "degraded" : "ok",
       service: "vita-finance",
-      version: "1.0.0-rc",
-      cycle: "release-v1.0.0",
+      version: "1.0.0",
+      cycle: "v1.0.0",
       persistenceMode,
       timestamp: new Date().toISOString(),
     },

@@ -1,5 +1,18 @@
 # Changelog — VITA Finance
 
+## [1.0.0] — Release Oficial de Produção (Go-Live V4.1) — 2026-12-07
+
+### Adicionado e Consolidado (Feature Freeze)
+- **Autenticação Completa & Callback (`/auth/callback`, `/login`)**:
+  - Rota [`/auth/callback`](../src/app/auth/callback/route.ts) suportando troca PKCE (`code`), OTP (`token_hash`/`type`), recuperação de senha (`/login?mode=recovery`) e validação estrita de redirecionamento interno.
+  - Fluxo completo em `LoginClient.tsx` (`signUp` com `emailRedirectTo`, `resetPasswordForEmail`, formulário de nova senha em recuperação e tratamento de erro de callback).
+- **Migração `20261207000006_vita_atomic_sync_and_concurrency.sql` & Consistência UUID**:
+  - RPC `SECURITY DEFINER` `public.vita_commit_financial_unit(p_household_id, p_payload)` para commit ACID de unidades financeiras (contas, cartões, faturas com acumulação atômica de deltas `FOR UPDATE`, lançamentos/estornos, transações, parcelas, pagamentos e amortizações de dívida).
+  - Controle Otimista de Concorrência (`CONCURRENT_MODIFICATION_CONFLICT` → HTTP `409`) e substituição de IDs prefixados nos serviços por UUIDs RFC-4122 nativos.
+- **Restauração Efetiva em Banco Descartável PG17 & Concorrência**:
+  - Novas suítes SQL `cycle_release_v1_atomic_concurrency.test.ts` e `backup_disposable_db_restore.test.ts` totalizando 7 suítes SQL (`17/17`) e 21 suítes Vitest (`80/80`).
+- **Health Check V1.0.0**: `/api/health` reportando `version: "1.0.0"`, `cycle: "v1.0.0"` e `persistenceMode: "supabase"`.
+
 ## [1.0.0-rc] — Final Release Gate | Production Readiness — 2026-12-07
 
 ### Adicionado e Consolidado (Feature Freeze)

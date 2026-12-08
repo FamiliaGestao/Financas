@@ -483,7 +483,7 @@ export async function askCopilotService(params: {
   const nowIso = new Date().toISOString();
   if (!conversation) {
     conversation = {
-      id: `conv-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       scope,
       title: params.question.trim().slice(0, 52) || "Consulta financeira",
@@ -520,13 +520,13 @@ export async function askCopilotService(params: {
   }
 
   const userMsg: CopilotMessage = {
-    id: `msg-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     role: "user",
     content: params.question.trim(),
     createdAt: nowIso,
   };
   const assistantMsg: CopilotMessage = {
-    id: `msg-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     role: "assistant",
     content: result.answerText,
     createdAt: new Date().toISOString(),
@@ -545,7 +545,7 @@ export async function askCopilotService(params: {
   conversation.updatedAt = assistantMsg.createdAt;
 
   dataset.aiUsageLedger.push({
-    id: `aiu-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     model: result.usageRecord.model,
@@ -563,7 +563,7 @@ export async function askCopilotService(params: {
   });
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "copilot.question_answered",
@@ -637,7 +637,7 @@ export function applyDraftActionService(params: {
     const plannedIncomeRaw = draft.proposedChange.plannedIncomeCents;
     const plannedIncome = typeof plannedIncomeRaw === "string" ? BigInt(plannedIncomeRaw) : 500000n;
     const newBudget: Budget = {
-      id: `bdg-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       name: `Orçamento Assistido ${String(month).padStart(2, "0")}/${year}`,
       periodType: "monthly",
@@ -657,7 +657,7 @@ export function applyDraftActionService(params: {
     dataset.budgets.push(newBudget);
   } else {
     const mission: FinancialMission = {
-      id: `msn-draft-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       recommendationId: `rec-from-${draft.id}`,
       goalId: null,
@@ -684,7 +684,7 @@ export function applyDraftActionService(params: {
   draft.appliedAt = nowIso;
 
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "copilot.draft_applied",
@@ -713,7 +713,7 @@ export function rejectDraftActionService(params: {
   }
   draft.status = "rejected";
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "copilot.draft_rejected",
@@ -741,7 +741,7 @@ export function deleteCopilotConversationService(params: {
   }
   dataset.copilotConversations = dataset.copilotConversations.filter((c) => c.id !== conv.id);
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "copilot.conversation_deleted",
@@ -799,7 +799,7 @@ export function updateAiQuotaConfigService(params: {
   };
   dataset.aiQuotaConfig = next;
   dataset.auditLogs.push({
-    id: `aud-${crypto.randomUUID()}`,
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     actorUserId: ctx.userId,
     action: "privacy.ai_quota_updated",
@@ -893,7 +893,7 @@ export function markNotificationReadService(params: {
     existing.isRead = true;
   } else {
     dataset.notifications.push({
-      id: `notif-${crypto.randomUUID()}`,
+      id: crypto.randomUUID(),
       householdId: ctx.householdId,
       eventType: "upcoming_due",
       priority: "low",
