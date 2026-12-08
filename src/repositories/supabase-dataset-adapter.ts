@@ -175,6 +175,80 @@ async function fetchRows(
   return (data ?? []) as DbRow[];
 }
 
+// The RPC uses SECURITY INVOKER and therefore the same session/RLS as the legacy reads.
+const DATASET_TABLES = ["profiles","households","household_members","categories","ledger_accounts","ledger_journal_entries","ledger_postings","accounts","income_sources","credit_cards","credit_card_statements","credit_card_statement_payments","installments","recurring_transactions","transactions","financial_reserves","financial_goals","goal_allocations","budgets","budget_categories","seasonal_events","debts","debt_payments","assets","asset_valuations","simulation_scenarios","purchase_evaluations","import_batches","monthly_closures","financial_snapshots","financial_preferences","financial_patterns","merchant_category_mappings","financial_forecasts","financial_health_scores","savings_opportunities","savings_results","recommendations","recommendation_feedback","financial_missions","ai_quota_configs","ai_usage_ledger","copilot_conversations","copilot_draft_actions","notifications","notification_preferences","receipt_items","audit_logs"] as const;
+
+async function loadDatasetRows(supabase: SupabaseClient, userId: string, householdId: string): Promise<DbRow[][]> {
+  const { data, error } = await supabase.rpc("vita_read_household_dataset", { p_household_id: householdId });
+  if (error) {
+    // Backwards-compatible preview/rollback before migration 000007 is applied.
+    // Never swallow authorization, timeout or unexpected database errors.
+    if (error.code !== "PGRST202" && error.code !== "42883") {
+      throw new RepositoryOperationError("REMOTE_FETCH_ERROR", error.message);
+    }
+    return Promise.all([
+    fetchRows(supabase, "profiles", userId, "id"),
+    fetchRows(supabase, "households", householdId, "id"),
+    fetchRows(supabase, "household_members", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "categories", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "ledger_accounts", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "ledger_journal_entries", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "ledger_postings", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "accounts", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "income_sources", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "credit_cards", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "credit_card_statements", householdId, "household_id", "closing_date"),
+    fetchRows(supabase, "credit_card_statement_payments", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "installments", householdId, "household_id", "due_date"),
+    fetchRows(supabase, "recurring_transactions", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "transactions", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_reserves", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_goals", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "goal_allocations", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "budgets", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "budget_categories", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "seasonal_events", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "debts", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "debt_payments", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "assets", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "asset_valuations", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "simulation_scenarios", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "purchase_evaluations", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "import_batches", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "monthly_closures", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_snapshots", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_preferences", householdId, "household_id", "updated_at"),
+    fetchRows(supabase, "financial_patterns", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "merchant_category_mappings", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_forecasts", householdId, "household_id", "generated_at"),
+    fetchRows(supabase, "financial_health_scores", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "savings_opportunities", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "savings_results", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "recommendations", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "recommendation_feedback", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "financial_missions", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "ai_quota_configs", householdId),
+    fetchRows(supabase, "ai_usage_ledger", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "copilot_conversations", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "copilot_draft_actions", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "notifications", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "notification_preferences", householdId),
+    fetchRows(supabase, "receipt_items", householdId, "household_id", "created_at"),
+    fetchRows(supabase, "audit_logs", householdId, "household_id", "created_at"),
+    ]);
+  }
+  if (!isObjectRecord(data)) {
+    throw new RepositoryOperationError("REMOTE_FETCH_ERROR", "Dataset remoto ausente ou acesso não autorizado.");
+  }
+  return DATASET_TABLES.map((table) => {
+    const rows = data[table];
+    if (!Array.isArray(rows) || !rows.every(isObjectRecord)) {
+      throw new RepositoryOperationError("REMOTE_FETCH_ERROR", `Dataset remoto inválido: ${table}`);
+    }
+    return rows as DbRow[];
+  });
+}
+
 function assertDbSuccess(error: { message: string } | null, context: string): void {
   if (error) {
     throw new RepositoryOperationError("REMOTE_WRITE_ERROR", `${context}: ${error.message}`);
@@ -304,56 +378,7 @@ export async function loadRemoteDataset(
     notificationPrefRows,
     receiptItemRows,
     auditLogRows,
-  ] = await Promise.all([
-    fetchRows(supabase, "profiles", userId, "id"),
-    fetchRows(supabase, "households", householdId, "id"),
-    fetchRows(supabase, "household_members", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "categories", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "ledger_accounts", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "ledger_journal_entries", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "ledger_postings", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "accounts", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "income_sources", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "credit_cards", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "credit_card_statements", householdId, "household_id", "closing_date"),
-    fetchRows(supabase, "credit_card_statement_payments", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "installments", householdId, "household_id", "due_date"),
-    fetchRows(supabase, "recurring_transactions", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "transactions", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_reserves", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_goals", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "goal_allocations", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "budgets", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "budget_categories", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "seasonal_events", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "debts", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "debt_payments", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "assets", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "asset_valuations", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "simulation_scenarios", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "purchase_evaluations", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "import_batches", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "monthly_closures", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_snapshots", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_preferences", householdId, "household_id", "updated_at"),
-    fetchRows(supabase, "financial_patterns", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "merchant_category_mappings", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_forecasts", householdId, "household_id", "generated_at"),
-    fetchRows(supabase, "financial_health_scores", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "savings_opportunities", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "savings_results", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "recommendations", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "recommendation_feedback", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "financial_missions", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "ai_quota_configs", householdId),
-    fetchRows(supabase, "ai_usage_ledger", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "copilot_conversations", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "copilot_draft_actions", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "notifications", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "notification_preferences", householdId),
-    fetchRows(supabase, "receipt_items", householdId, "household_id", "created_at"),
-    fetchRows(supabase, "audit_logs", householdId, "household_id", "created_at"),
-  ]);
+  ] = await loadDatasetRows(supabase, userId, householdId);
 
   const currentMemberRow = memberRows.find((m) => String(m.user_id) === userId && m.status === "active");
   const canWrite = currentMemberRow

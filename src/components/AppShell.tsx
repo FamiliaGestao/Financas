@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { FinanceBrandMark } from "./FinanceBrandMark";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -71,9 +72,7 @@ export function AppShell({
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[radial-gradient(circle_at_bottom_left,rgba(91,33,182,0.34),transparent_52%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
         <div className="mb-6 px-2">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[image:var(--stravix-brand-gradient)] font-display text-sm font-bold tracking-tight text-white shadow-sm">
-              SF
-            </span>
+            <FinanceBrandMark size={36} />
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="font-display text-base font-bold leading-tight text-white">Stravix Finance</p>
@@ -163,9 +162,7 @@ export function AppShell({
         {/* Mobile Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#1E293B] bg-[#0B1224]/95 px-4 py-3 text-white backdrop-blur lg:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[image:var(--stravix-brand-gradient)] font-display text-xs font-bold text-white">
-              SF
-            </span>
+            <FinanceBrandMark size={32} />
             <div>
               <p className="font-display text-sm font-bold leading-none text-white">Stravix Finance</p>
               <p className="mt-0.5 text-[11px] text-[#CBD5E1]">{householdName}</p>
