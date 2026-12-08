@@ -750,8 +750,8 @@ export function getDashboardIntelligenceHighlight(
     smartEmptyStateMessage =
       dataset.incomeSources.some((s) => s.visibility === "shared") ||
       dataset.accounts.some((a) => a.visibility === "shared")
-        ? "Já conseguimos identificar suas obrigações e contas cadastradas. Continue registrando as movimentações para que o VITA reconheça seus padrões de consumo."
-        : "Base inicial vazia: registre contas, renda e despesas reais para que o VITA construa sua pontuação de saúde financeira e recomendações sem inventar números.";
+        ? "Já conseguimos identificar suas obrigações e contas cadastradas. Continue registrando as movimentações para que o Stravix reconheça seus padrões de consumo."
+        : "Base inicial vazia: registre contas, renda e despesas reais para que o Stravix construa sua pontuação de saúde financeira e recomendações sem inventar números.";
   } else if (res.fhe.status === "unavailable") {
     smartEmptyStateMessage =
       "Estamos reunindo suas primeiras movimentações reais. Continue categorizando e conciliando suas contas para liberar o Financial Health Score completo.";

@@ -166,7 +166,7 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-display text-sm font-bold">
-                Pulso VITA Intelligence
+                Pulso Stravix Intelligence
               </span>
               <span className="rounded-lg bg-[var(--vita-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--vita-projection-text)]">
                 FHS:{" "}
@@ -184,7 +184,7 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
                 href="/inteligencia?tab=copilot"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--vita-projection-text)] hover:underline"
               >
-                <span>Perguntar ao VITA Copilot</span>
+                <span>Perguntar ao Stravix Copilot</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link

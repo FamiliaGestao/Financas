@@ -15,14 +15,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "VITA Finance — Controle. Estabilidade. Prosperidade.",
+  title: "Stravix Finance — Controle. Estabilidade. Prosperidade.",
   description:
     "Plataforma de inteligência financeira pessoal e familiar em Real brasileiro (BRL).",
-  applicationName: "VITA Finance",
+  applicationName: "Stravix Finance",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "VITA Finance",
+    title: "Stravix Finance",
     statusBarStyle: "default",
   },
   icons: {
@@ -36,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0F6B56" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B1110" },
+    { media: "(prefers-color-scheme: light)", color: "#4F46E5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1224" },
   ],
 };
 

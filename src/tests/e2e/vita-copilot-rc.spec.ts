@@ -34,7 +34,7 @@ test.describe("VITA Finance Ciclo D — Gate C+ | VITA Copilot | Release Candida
     const manifestRes = await page.request.get("/manifest.webmanifest");
     expect(manifestRes.status()).toBe(200);
     const manifestJson = (await manifestRes.json()) as { name?: string };
-    expect(manifestJson.name).toContain("VITA Finance");
+    expect(manifestJson.name).toContain("Stravix Finance");
 
     // 2. Popular base demo e simular desktop 1440x900
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,7 +49,7 @@ test.describe("VITA Finance Ciclo D — Gate C+ | VITA Copilot | Release Candida
 
     // Perguntar e validar fatos + proposta pendente (nunca autoaplicada)
     await page
-      .getByLabel("Pergunta ao VITA Copilot")
+      .getByLabel("Pergunta ao Stravix Copilot")
       .fill("Monte um planejamento de orçamento para economizar");
     await page.getByRole("button", { name: "Perguntar ao Copiloto" }).click();
 

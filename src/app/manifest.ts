@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VITA Finance",
-    short_name: "VITA Finance",
+    name: "Stravix Finance",
+    short_name: "Stravix Finance",
     description: "Controle, estabilidade e prosperidade para finanças pessoais e familiares.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F8FAF9",
-    theme_color: "#0F6B56",
+    background_color: "#F3F6FC",
+    theme_color: "#0B1224",
     lang: "pt-BR",
     icons: [
       {

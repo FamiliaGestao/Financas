@@ -68,19 +68,23 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--vita-canvas)] text-[var(--vita-text-primary)] lg:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--vita-border)] lg:bg-[var(--vita-surface)] lg:px-4 lg:py-6">
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[radial-gradient(circle_at_bottom_left,rgba(91,33,182,0.34),transparent_52%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
         <div className="mb-6 px-2">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--vita-brand)] font-display text-lg font-bold text-[var(--vita-on-brand)]">
-              V
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[image:var(--stravix-brand-gradient)] font-display text-sm font-bold tracking-tight text-white shadow-sm">
+              SF
             </span>
             <div>
-              <p className="font-display text-base font-bold leading-tight">VITA Finance</p>
-              <p className="text-xs text-[var(--vita-text-secondary)]">{householdName}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="font-display text-base font-bold leading-tight text-white">Stravix Finance</p>
+              </div>
+              <p className="mt-1 inline-flex items-center rounded-md border border-[var(--stravix-sidebar-border)] bg-[var(--stravix-sidebar-surface)] px-2 py-0.5 text-[11px] font-medium text-[#CBD5E1]">
+                {householdName}
+              </p>
             </div>
           </Link>
           {isDemoData ? (
-            <div className="mt-3 rounded-lg border border-dashed border-[var(--vita-warning)]/50 bg-[var(--vita-warning)]/10 px-2.5 py-1.5 text-xs font-medium text-[var(--vita-warning-text)]">
+            <div className="mt-3 rounded-lg border border-dashed border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200">
               Modo Demonstração
             </div>
           ) : null}
@@ -96,19 +100,22 @@ export function AppShell({
                 href={item.href}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[var(--vita-brand)] text-[var(--vita-on-brand)]"
-                    : "text-[var(--vita-text-secondary)] hover:bg-[var(--vita-subtle)] hover:text-[var(--vita-text-primary)]"
+                    ? "border border-indigo-400/35 bg-[linear-gradient(135deg,rgba(37,99,235,0.34),rgba(109,40,217,0.52))] text-white shadow-sm"
+                    : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
+                {active ? (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+                ) : null}
               </Link>
             );
           })}
         </nav>
 
-        <div className="mt-6 border-t border-[var(--vita-border)] pt-5">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--vita-text-secondary)]">
+        <div className="mt-6 border-t border-[var(--stravix-sidebar-border)] pt-5">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
             Operação &amp; Família
           </p>
           <nav aria-label="Recursos secundários" className="space-y-1">
@@ -121,8 +128,8 @@ export function AppShell({
                   href={item.href}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                     active
-                      ? "bg-[var(--vita-subtle)] font-semibold text-[var(--vita-text-primary)]"
-                      : "text-[var(--vita-text-secondary)] hover:bg-[var(--vita-subtle)] hover:text-[var(--vita-text-primary)]"
+                      ? "bg-white/10 font-semibold text-white"
+                      : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -138,14 +145,14 @@ export function AppShell({
             <button
               type="button"
               onClick={onQuickEntry}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--vita-brand)] px-4 py-3 text-sm font-semibold text-[var(--vita-on-brand)] shadow-sm transition hover:opacity-95"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--stravix-brand-gradient)] px-4 py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-95"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Lançamento rápido</span>
             </button>
           ) : null}
-          <div className="mt-4 flex items-center gap-2 px-2 text-xs text-[var(--vita-text-secondary)]">
-            <ShieldCheck className="h-4 w-4 text-[var(--vita-positive)]" aria-hidden="true" />
+          <div className="mt-4 flex items-center gap-2 px-2 text-xs text-[#94A3B8]">
+            <ShieldCheck className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
             <span>Ledger determinístico ativo</span>
           </div>
         </div>
@@ -154,33 +161,33 @@ export function AppShell({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--vita-border)] bg-[var(--vita-surface)]/95 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#1E293B] bg-[#0B1224]/95 px-4 py-3 text-white backdrop-blur lg:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--vita-brand)] font-display text-sm font-bold text-[var(--vita-on-brand)]">
-              V
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[image:var(--stravix-brand-gradient)] font-display text-xs font-bold text-white">
+              SF
             </span>
             <div>
-              <p className="font-display text-sm font-bold leading-none">VITA Finance</p>
-              <p className="mt-0.5 text-[11px] text-[var(--vita-text-secondary)]">{householdName}</p>
+              <p className="font-display text-sm font-bold leading-none text-white">Stravix Finance</p>
+              <p className="mt-0.5 text-[11px] text-[#CBD5E1]">{householdName}</p>
             </div>
           </Link>
           <div className="flex items-center gap-2">
             <Link
               href="/contas"
-              className="rounded-lg bg-[var(--vita-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--vita-text-primary)]"
+              className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/15"
             >
               Contas
             </Link>
             <Link
               href="/cartoes"
-              className="rounded-lg bg-[var(--vita-subtle)] px-2.5 py-1.5 text-xs font-medium text-[var(--vita-text-primary)]"
+              className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/15"
             >
               Cartões
             </Link>
             <Link
               href="/configuracoes"
               aria-label="Configurações e Privacidade"
-              className="rounded-lg p-1.5 text-[var(--vita-text-secondary)] hover:bg-[var(--vita-subtle)]"
+              className="rounded-lg p-1.5 text-[#CBD5E1] hover:bg-white/10 hover:text-white"
             >
               <Settings className="h-4 w-4" />
             </Link>
@@ -211,7 +218,7 @@ export function AppShell({
           onClick={onQuickEntry}
           aria-label="Novo lançamento rápido"
           data-testid="fab-quick-entry"
-          className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--vita-brand)] text-[var(--vita-on-brand)] shadow-lg transition hover:scale-105 lg:hidden"
+          className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[image:var(--stravix-brand-gradient)] text-white shadow-lg transition hover:scale-105 lg:hidden"
         >
           <Plus className="h-6 w-6" aria-hidden="true" />
         </button>

@@ -202,7 +202,7 @@ export function buildScopedNotifications(params: {
       eventType: "savings_opportunity",
       priority: "medium",
       title: "Oportunidade de economia identificada",
-      safePreview: "O VITA identificou uma oportunidade concreta para revisar gastos.",
+      safePreview: "O Stravix identificou uma oportunidade concreta para revisar gastos.",
       detail: `${opportunities[0]!.title} — potencial de ${formatBrl(opportunities[0]!.monthlyPotentialCents)}/mês.`,
       dedupKey: `opp-${opportunities[0]!.id}`,
     });

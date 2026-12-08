@@ -5,7 +5,7 @@ const PROTECTED_ROUTES: Array<{ path: string; heading: string | RegExp }> = [
   { path: "/movimentacoes", heading: /Movimentações/ },
   { path: "/planejamento", heading: "Central de Planejamento" },
   { path: "/objetivos", heading: /Objetivos, Reservas & Patrimônio/ },
-  { path: "/inteligencia", heading: "Central VITA Intelligence" },
+  { path: "/inteligencia", heading: "Central Stravix Intelligence" },
   { path: "/contas", heading: "Contas e Conciliação" },
   { path: "/cartoes", heading: "Cartões de Crédito e Faturas" },
   { path: "/calendario", heading: "Calendário Financeiro" },
@@ -26,13 +26,13 @@ const PLANNING_TABS = [
 
 const INTELLIGENCE_TABS = [
   "Visão geral",
-  "VITA Copilot",
+  "Stravix Copilot",
   "Resumo & Notificações",
   "Oportunidades",
   "Padrões de consumo",
   "Plano de ação",
   "Evolução financeira",
-  "O que o VITA aprendeu",
+  "O que o Stravix aprendeu",
 ];
 
 test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-abas", () => {
@@ -86,7 +86,7 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     // 2. Validar rota pública /login (autenticado mostra controle de sessão)
     const loginRes = await page.goto("/login");
     expect(loginRes?.status() ?? 0).toBeLessThan(400);
-    await expect(page.getByRole("heading", { level: 1, name: "VITA Finance" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Stravix Finance" })).toBeVisible();
 
     // 3. Validar todas as 6 sub-abas de /planejamento
     await page.goto("/planejamento");
@@ -108,13 +108,13 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     await page.getByRole("button", { name: "Meu Espaço Pessoal" }).click();
     await expect(page.getByText(/escopo pessoal/i)).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Família (Compartilhado)" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Central VITA Intelligence" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Central Stravix Intelligence" })).toBeVisible();
 
     // Recarregar /inteligencia 2x consecutivas para garantir idempotência sem erro 500
     for (let i = 0; i < 2; i += 1) {
       const reloadRes = await page.reload();
       expect(reloadRes?.status() ?? 0, `Reload #${i + 1} de /inteligencia falhou`).toBeLessThan(400);
-      await expect(page.getByRole("heading", { level: 1, name: "Central VITA Intelligence" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Central Stravix Intelligence" })).toBeVisible();
     }
 
     expect(serverErrors, "Respostas HTTP >= 500 detectadas").toEqual([]);

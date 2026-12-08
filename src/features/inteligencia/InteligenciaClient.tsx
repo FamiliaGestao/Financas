@@ -38,13 +38,13 @@ type IntelTab =
 
 const TABS: Array<{ id: IntelTab; label: string }> = [
   { id: "overview", label: "Visão geral" },
-  { id: "copilot", label: "VITA Copilot" },
+  { id: "copilot", label: "Stravix Copilot" },
   { id: "reports", label: "Resumo & Notificações" },
   { id: "opportunities", label: "Oportunidades" },
   { id: "patterns", label: "Padrões de consumo" },
   { id: "action_plan", label: "Plano de ação" },
   { id: "evolution", label: "Evolução financeira" },
-  { id: "learned", label: "O que o VITA aprendeu" },
+  { id: "learned", label: "O que o Stravix aprendeu" },
 ];
 
 const FHS_STATUS_LABEL: Record<"unavailable" | "preliminary" | "regular", string> = {
@@ -136,7 +136,7 @@ export function InteligenciaClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight">
-              Central VITA Intelligence
+              Central Stravix Intelligence
             </h1>
             <p className="text-sm text-[var(--vita-text-secondary)]">
               Inteligência determinística, aprendizado auditável e plano de ação familiar (zero chamadas externas de IA).
@@ -207,7 +207,7 @@ export function InteligenciaClient({
               {data.scope === "shared" ? "compartilhado" : "pessoal"}
             </h2>
             <p className="text-xs text-[var(--vita-text-secondary)]">
-              O VITA não inventa padrões de consumo, oportunidades de economia nem previsões estatísticas enquanto não houver lançamentos reais neste escopo.
+              O Stravix não inventa padrões de consumo, oportunidades de economia nem previsões estatísticas enquanto não houver lançamentos reais neste escopo.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link

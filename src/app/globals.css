@@ -1,42 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --vita-canvas: #F8FAF9;
+  --vita-canvas: #F3F6FC;
   --vita-surface: #FFFFFF;
-  --vita-subtle: #EEF3F1;
-  --vita-border: #D9E4E0;
-  --vita-text-primary: #0F1F1C;
-  --vita-text-secondary: #4A5E59;
-  --vita-brand: #0F6B56;
+  --vita-subtle: #EEF2FF;
+  --vita-border: #E2E8F0;
+  --vita-text-primary: #0F172A;
+  --vita-text-secondary: #475569;
+  --vita-brand: #4F46E5;
   --vita-on-brand: #FFFFFF;
-  --vita-positive: #157F5C;
-  --vita-positive-text: #0F5E43;
-  --vita-warning: #B4690E;
-  --vita-warning-text: #854C08;
-  --vita-risk: #C03D32;
-  --vita-risk-text: #9E2D24;
-  --vita-projection: #2558B0;
-  --vita-projection-text: #1E4894;
+  --vita-positive: #10B981;
+  --vita-positive-text: #047857;
+  --vita-warning: #D97706;
+  --vita-warning-text: #92400E;
+  --vita-risk: #E11D48;
+  --vita-risk-text: #BE123C;
+  --vita-projection: #6366F1;
+  --vita-projection-text: #4338CA;
+  --stravix-sidebar-bg: #0B1224;
+  --stravix-sidebar-surface: #131C35;
+  --stravix-sidebar-border: #1E293B;
+  --stravix-sidebar-text: #F8FAFC;
+  --stravix-sidebar-muted: #94A3B8;
+  --stravix-accent-cyan: #38BDF8;
+  --stravix-brand-gradient: linear-gradient(135deg, #2563EB 0%, #5B21B6 100%);
+  --stravix-hero-gradient: linear-gradient(125deg, #0A1633 0%, #17306B 52%, #5B21B6 100%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --vita-canvas: #0B1110;
-    --vita-surface: #121B19;
-    --vita-subtle: #1A2623;
-    --vita-border: #253632;
-    --vita-text-primary: #F1F6F4;
-    --vita-text-secondary: #9BB0AA;
-    --vita-brand: #2CB593;
-    --vita-on-brand: #0B1110;
+    --vita-canvas: #070D1C;
+    --vita-surface: #0F172A;
+    --vita-subtle: #1E293B;
+    --vita-border: #26334D;
+    --vita-text-primary: #F8FAFC;
+    --vita-text-secondary: #94A3B8;
+    --vita-brand: #818CF8;
+    --vita-on-brand: #070D1C;
     --vita-positive: #34D399;
     --vita-positive-text: #6EE7B7;
     --vita-warning: #F59E0B;
     --vita-warning-text: #FCD34D;
-    --vita-risk: #F87171;
-    --vita-risk-text: #FCA5A5;
-    --vita-projection: #60A5FA;
-    --vita-projection-text: #93C5FD;
+    --vita-risk: #F43F5E;
+    --vita-risk-text: #FDA4AF;
+    --vita-projection: #818CF8;
+    --vita-projection-text: #C7D2FE;
   }
 }
 

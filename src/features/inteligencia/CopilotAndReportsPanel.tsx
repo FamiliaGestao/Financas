@@ -128,7 +128,7 @@ export function CopilotTabPanel({
         error?: string;
         conversation?: { id: string };
       };
-      if (!res.ok) throw new Error(body.error ?? "Erro ao consultar VITA Copilot.");
+      if (!res.ok) throw new Error(body.error ?? "Erro ao consultar Stravix Copilot.");
       if (!customQuestion) setQuestion("");
       if (body.conversation?.id) setActiveConvId(body.conversation.id);
       await loadOverview();
@@ -206,7 +206,7 @@ export function CopilotTabPanel({
           <div className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-[var(--vita-brand)]" aria-hidden="true" />
             <h2 className="font-display text-base font-bold">
-              VITA Copilot ({scope === "shared" ? "Espaço Compartilhado" : "Espaço Pessoal"})
+              Stravix Copilot ({scope === "shared" ? "Espaço Compartilhado" : "Espaço Pessoal"})
             </h2>
           </div>
           {overview ? (
@@ -266,7 +266,7 @@ export function CopilotTabPanel({
           className="flex flex-wrap gap-2 pt-1"
         >
           <input
-            aria-label="Pergunta ao VITA Copilot"
+            aria-label="Pergunta ao Stravix Copilot"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ex.: Quanto posso gastar este mês ou vale parcelar em 6x?"
@@ -386,7 +386,7 @@ export function CopilotTabPanel({
                 }`}
               >
                 <p className="text-xs font-bold uppercase tracking-wider text-[var(--vita-text-secondary)]">
-                  {msg.role === "user" ? "Você" : "VITA Copilot"}
+                  {msg.role === "user" ? "Você" : "Stravix Copilot"}
                 </p>
                 <p className="whitespace-pre-line text-xs leading-relaxed">{msg.content}</p>
 

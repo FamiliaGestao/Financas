@@ -32,7 +32,7 @@ test.describe("VITA Finance Ciclo C (VITA INTELLIGENCE) E2E", () => {
 
     // 1. C01 — Base vazia em /inteligencia não inventa padrões nem economia
     await page.goto("/inteligencia");
-    await expect(page.getByRole("heading", { name: "Central VITA Intelligence" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Central Stravix Intelligence" })).toBeVisible();
     await expect(page.getByText(/Base sem histórico suficiente/)).toBeVisible();
     await expect(page.getByText("Indisponível").first()).toBeVisible();
 
@@ -162,7 +162,7 @@ test.describe("VITA Finance Ciclo C (VITA INTELLIGENCE) E2E", () => {
     await expect(page.getByRole("heading", { name: /Histórico Versionado/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Avaliação Walk-Forward/ })).toBeVisible();
 
-    await page.getByRole("tab", { name: "O que o VITA aprendeu" }).click();
+    await page.getByRole("tab", { name: "O que o Stravix aprendeu" }).click();
     await expect(page.getByRole("heading", { name: /Qualidade dos Dados/ })).toBeVisible();
     await page.getByLabel("Chave da preferência").fill("limite_lazer_casal");
     await page.getByLabel("Valor / Diretriz").fill("R$ 600,00");
@@ -178,8 +178,8 @@ test.describe("VITA Finance Ciclo C (VITA INTELLIGENCE) E2E", () => {
     await page.getByRole("button", { name: "Entrar no painel" }).click();
     await expect(page).toHaveURL(/\/$/);
 
-    // Dashboard evoluído preserva SafeToSpend e exibe Pulso VITA Intelligence
-    await expect(page.getByText("Pulso VITA Intelligence")).toBeVisible();
+    // Dashboard evoluído preserva SafeToSpend e exibe Pulso Stravix Intelligence
+    await expect(page.getByText("Pulso Stravix Intelligence")).toBeVisible();
     const overflowHome = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
@@ -187,7 +187,7 @@ test.describe("VITA Finance Ciclo C (VITA INTELLIGENCE) E2E", () => {
 
     await page.goto("/inteligencia");
     await page.getByRole("button", { name: "Meu Espaço Pessoal" }).click();
-    await page.getByRole("tab", { name: "O que o VITA aprendeu" }).click();
+    await page.getByRole("tab", { name: "O que o Stravix aprendeu" }).click();
     await expect(page.getByText("segredo_privado_titular")).toHaveCount(0);
 
     // 6. Trocar para Viewer e confirmar 403 em escrita

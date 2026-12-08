@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0F6B56"/>
-  <path d="M138 160L256 364L374 160" stroke="#F8FAF9" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="256" cy="144" r="26" fill="#34D399"/>
+  <defs>
+    <linearGradient id="stravix-grad-512" x1="56" y1="56" x2="456" y2="456" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#5B21B6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B1224"/>
+  <rect x="56" y="56" width="400" height="400" rx="88" fill="url(#stravix-grad-512)"/>
+  <path d="M336 165C336 138.49 300.183 117 256 117C211.817 117 176 138.49 176 165C176 197 210 213 256 229C302 245 336 261 336 298C336 327.49 300.183 351 256 351C211.817 351 176 327.49 176 298" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round"/>
+  <circle cx="362" cy="146" r="24" fill="#38BDF8"/>
 </svg>
