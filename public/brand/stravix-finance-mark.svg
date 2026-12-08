@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 132" fill="none" role="img" aria-label="Stravix Finance">
+  <defs>
+    <linearGradient id="stravix-s" x1="16" y1="14" x2="106" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17B9FF"/><stop offset=".48" stop-color="#2F65F5"/><stop offset="1" stop-color="#714EFF"/>
+    </linearGradient>
+    <linearGradient id="stravix-f" x1="120" y1="12" x2="193" y2="123" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#714EFF"/><stop offset=".53" stop-color="#E600B8"/><stop offset="1" stop-color="#F00091"/>
+    </linearGradient>
+  </defs>
+  <path d="M112 8H44C22 8 6 23 6 43c0 21 16 35 38 35h28c10 0 16 5 16 14s-7 14-17 14H27L8 124h64c22 0 38-13 38-34S94 56 72 56H44c-10 0-17-5-17-13s7-14 17-14h46z" fill="url(#stravix-s)"/>
+  <path d="M149 8h49l-21 21h-28c-6 0-9 3-9 9v20h45l-20 20h-25v26l-22 20V39c0-18 12-31 31-31z" fill="url(#stravix-f)"/>
+</svg>

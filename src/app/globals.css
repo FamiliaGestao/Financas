@@ -1,49 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --vita-canvas: #F3F6FC;
+  /* Official Stravix UI and logo palette, from Stravix Unique globals.css. */
+  --stravix-navy-950: #08132F;
+  --stravix-navy-900: #101D52;
+  --stravix-navy-800: #17285D;
+  --stravix-blue: #4F7CFF;
+  --stravix-blue-strong: #2F65F5;
+  --stravix-violet: #7757E8;
+  --stravix-logo-violet: #714EFF;
+  --stravix-magenta: #E600B8;
+  --stravix-pink: #F00091;
+  --stravix-accent-cyan: #17B9FF;
+  --vita-canvas: #F2F5FA;
   --vita-surface: #FFFFFF;
-  --vita-subtle: #EEF2FF;
-  --vita-border: #E2E8F0;
-  --vita-text-primary: #0F172A;
-  --vita-text-secondary: #475569;
-  --vita-brand: #4F46E5;
+  --vita-subtle: #EEF3FF;
+  --vita-border: #E6EAF2;
+  --vita-text-primary: #101828;
+  --vita-text-secondary: #667085;
+  --vita-brand: #2F65F5;
   --vita-on-brand: #FFFFFF;
   --vita-positive: #10B981;
-  --vita-positive-text: #047857;
-  --vita-warning: #D97706;
+  --vita-positive-text: #087A50;
+  --vita-warning: #F59E0B;
   --vita-warning-text: #92400E;
-  --vita-risk: #E11D48;
+  --vita-risk: #EF4444;
   --vita-risk-text: #BE123C;
-  --vita-projection: #6366F1;
-  --vita-projection-text: #4338CA;
-  --stravix-sidebar-bg: #0B1224;
-  --stravix-sidebar-surface: #131C35;
-  --stravix-sidebar-border: #1E293B;
-  --stravix-sidebar-text: #F8FAFC;
-  --stravix-sidebar-muted: #94A3B8;
-  --stravix-accent-cyan: #38BDF8;
-  --stravix-brand-gradient: linear-gradient(135deg, #2563EB 0%, #5B21B6 100%);
-  --stravix-hero-gradient: linear-gradient(125deg, #0A1633 0%, #17306B 52%, #5B21B6 100%);
+  --vita-projection: #7558D8;
+  --vita-projection-text: #674EE1;
+  --stravix-sidebar-bg: var(--stravix-navy-950);
+  --stravix-sidebar-surface: #101D52;
+  --stravix-sidebar-border: #263762;
+  --stravix-sidebar-text: #DCE5FF;
+  --stravix-sidebar-muted: #AEBDE1;
+  --stravix-brand-gradient: linear-gradient(135deg, #2F65F5 0%, #674EE1 100%);
+  --stravix-hero-gradient: linear-gradient(125deg, #08132F 0%, #17285D 58%, #674EE1 100%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --vita-canvas: #070D1C;
-    --vita-surface: #0F172A;
-    --vita-subtle: #1E293B;
-    --vita-border: #26334D;
+    --vita-canvas: #07122D;
+    --vita-surface: #101D38;
+    --vita-subtle: #17285D;
+    --vita-border: #263762;
     --vita-text-primary: #F8FAFC;
-    --vita-text-secondary: #94A3B8;
-    --vita-brand: #818CF8;
-    --vita-on-brand: #070D1C;
+    --vita-text-secondary: #AEBDE1;
+    --vita-brand: #83A1FF;
+    --vita-on-brand: #08132F;
     --vita-positive: #34D399;
     --vita-positive-text: #6EE7B7;
     --vita-warning: #F59E0B;
     --vita-warning-text: #FCD34D;
     --vita-risk: #F43F5E;
     --vita-risk-text: #FDA4AF;
-    --vita-projection: #818CF8;
+    --vita-projection: #A9BAFF;
     --vita-projection-text: #C7D2FE;
   }
 }

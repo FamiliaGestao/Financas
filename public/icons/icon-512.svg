@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 192 192" fill="none">
   <defs>
-    <linearGradient id="sf" x1="22" y1="35" x2="172" y2="162" gradientUnits="userSpaceOnUse"><stop stop-color="#2DD4BF"/><stop offset=".5" stop-color="#0EA5E9"/><stop offset="1" stop-color="#6366F1"/></linearGradient>
-    <linearGradient id="growth" x1="92" y1="150" x2="165" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#6EE7B7"/></linearGradient>
+    <linearGradient id="stravix-s" x1="16" y1="14" x2="106" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17B9FF"/><stop offset=".48" stop-color="#2F65F5"/><stop offset="1" stop-color="#714EFF"/>
+    </linearGradient>
+    <linearGradient id="stravix-f" x1="120" y1="12" x2="193" y2="123" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#714EFF"/><stop offset=".53" stop-color="#E600B8"/><stop offset="1" stop-color="#F00091"/>
+    </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="0" fill="#0B1224"/>
-  <!-- Original Stravix-inspired swept S, adapted to an ascending Finance F. -->
-  <g transform="translate(25 25) scale(.74)">
-    <path d="M104 39H59C37 39 24 52 24 70c0 19 14 31 34 31h16L91 83H59c-9 0-14-5-14-13s5-13 14-13h28z" fill="url(#sf)"/>
-    <path d="M87 88h7c18 0 32 13 32 31 0 19-14 33-35 33H25l19-19h47c9 0 15-5 15-14s-6-13-15-13H69z" fill="url(#sf)"/>
-    <path d="M115 57l19-18h37l-18 19h-18v24h27l-18 19h-9v36l-20 18z" fill="url(#growth)"/>
+  <rect width="192" height="192" rx="0" fill="#08132F"/>
+  <g transform="translate(27 51) scale(.675)">
+    <path d="M112 8H44C22 8 6 23 6 43c0 21 16 35 38 35h28c10 0 16 5 16 14s-7 14-17 14H27L8 124h64c22 0 38-13 38-34S94 56 72 56H44c-10 0-17-5-17-13s7-14 17-14h46z" fill="url(#stravix-s)"/>
+  <path d="M149 8h49l-21 21h-28c-6 0-9 3-9 9v20h45l-20 20h-25v26l-22 20V39c0-18 12-31 31-31z" fill="url(#stravix-f)"/>
   </g>
 </svg>

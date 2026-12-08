@@ -145,9 +145,9 @@ export function LoginClient({
     <main className="flex min-h-screen items-center justify-center bg-[var(--vita-canvas)] p-4">
       <div className="w-full max-w-md rounded-3xl border border-[var(--vita-border)] bg-[var(--vita-surface)] p-6 shadow-sm space-y-5">
         <div className="flex items-center gap-2.5">
-          <FinanceBrandMark size={36} />
+          <FinanceBrandMark size={42} />
           <div>
-            <h1 className="font-display text-lg font-bold">Stravix Finance</h1>
+            <h1 className="text-xl font-black tracking-tight">Stravix <span className="font-normal opacity-85">Finance</span></h1>
             <p className="text-xs text-[var(--vita-text-secondary)]">Controle de sessão e acesso</p>
           </div>
         </div>
