@@ -156,8 +156,9 @@ describe("Migration 000006 — Atomic Financial Unit RPC, Concurrent Deltas & OC
       expect(Object.keys(dataset)).toHaveLength(48);
       expect(dataset.households).toHaveLength(1);
       expect(dataset.accounts).not.toHaveLength(0);
-      const account = dataset.accounts[0] as Record<string, unknown>;
-      expect(typeof account.reconciled_balance_cents).toBe("string");
+      const account = dataset.accounts?.[0] as Record<string, unknown> | undefined;
+      expect(account).toBeDefined();
+      expect(typeof account?.reconciled_balance_cents).toBe("string");
       await db.exec("SET request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333'");
       const denied = await db.query<{ dataset: unknown }>(
         "SELECT public.vita_read_household_dataset($1) AS dataset", [hhId],

@@ -178,7 +178,10 @@ async function fetchRows(
 // The RPC uses SECURITY INVOKER and therefore the same session/RLS as the legacy reads.
 const DATASET_TABLES = ["profiles","households","household_members","categories","ledger_accounts","ledger_journal_entries","ledger_postings","accounts","income_sources","credit_cards","credit_card_statements","credit_card_statement_payments","installments","recurring_transactions","transactions","financial_reserves","financial_goals","goal_allocations","budgets","budget_categories","seasonal_events","debts","debt_payments","assets","asset_valuations","simulation_scenarios","purchase_evaluations","import_batches","monthly_closures","financial_snapshots","financial_preferences","financial_patterns","merchant_category_mappings","financial_forecasts","financial_health_scores","savings_opportunities","savings_results","recommendations","recommendation_feedback","financial_missions","ai_quota_configs","ai_usage_ledger","copilot_conversations","copilot_draft_actions","notifications","notification_preferences","receipt_items","audit_logs"] as const;
 
-async function loadDatasetRows(supabase: SupabaseClient, userId: string, householdId: string): Promise<DbRow[][]> {
+type RowsForTables<T extends readonly string[]> = { -readonly [K in keyof T]: DbRow[] };
+type DatasetRows = RowsForTables<typeof DATASET_TABLES>;
+
+async function loadDatasetRows(supabase: SupabaseClient, userId: string, householdId: string): Promise<DatasetRows> {
   const { data, error } = await supabase.rpc("vita_read_household_dataset", { p_household_id: householdId });
   if (error) {
     // Backwards-compatible preview/rollback before migration 000007 is applied.
@@ -240,13 +243,15 @@ async function loadDatasetRows(supabase: SupabaseClient, userId: string, househo
   if (!isObjectRecord(data)) {
     throw new RepositoryOperationError("REMOTE_FETCH_ERROR", "Dataset remoto ausente ou acesso não autorizado.");
   }
-  return DATASET_TABLES.map((table) => {
+  const rowsByTable = DATASET_TABLES.map((table) => {
     const rows = data[table];
     if (!Array.isArray(rows) || !rows.every(isObjectRecord)) {
       throw new RepositoryOperationError("REMOTE_FETCH_ERROR", `Dataset remoto inválido: ${table}`);
     }
     return rows as DbRow[];
   });
+  // Mapping preserves the exact order and length of DATASET_TABLES.
+  return rowsByTable as DatasetRows;
 }
 
 function assertDbSuccess(error: { message: string } | null, context: string): void {
