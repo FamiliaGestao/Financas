@@ -37,6 +37,7 @@ const SECONDARY_NAV = [
   { href: "/calendario", label: "Calendário", icon: Calendar },
   { href: "/importacao", label: "Importação CSV", icon: FileSpreadsheet },
   { href: "/familia", label: "Família", icon: Users },
+  { href: "/acessos", label: "Gestão de Acessos", icon: ShieldCheck },
   { href: "/onboarding", label: "Diagnóstico", icon: Compass },
   { href: "/configuracoes", label: "Privacidade e Ajustes", icon: Settings },
   { href: "/login", label: "Sessão e Acesso", icon: LogOut },

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FinanceBrandMark } from "@/components/FinanceBrandMark";
 import { FinanceThemeToggle } from "@/components/FinanceThemeToggle";
 import { useRouter } from "next/navigation";
-import { KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from "lucide-react";
+import { KeyRound, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import type { HouseholdMember } from "@/domain/types";
 import { createSupabaseBrowserClient } from "@/security/supabase/client";
 
@@ -25,11 +25,10 @@ export function LoginClient({
 }) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState(currentUserId ?? members[0]?.userId ?? "");
-  const [authTab, setAuthTab] = useState<"signin" | "signup" | "reset">("signin");
+  const [authTab, setAuthTab] = useState<"signin" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
     callbackError ? "Link de autenticação inválido ou expirado. Solicite um novo acesso." : null,
@@ -48,24 +47,6 @@ export function LoginClient({
         if (signInErr) throw new Error(signInErr.message);
         router.push("/");
         router.refresh();
-        return;
-      }
-      if (authTab === "signup") {
-        const { data, error: signUpErr } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-            data: { full_name: fullName.trim() || email.split("@")[0] },
-          },
-        });
-        if (signUpErr) throw new Error(signUpErr.message);
-        if (data.session) {
-          router.push("/");
-          router.refresh();
-        } else {
-          setNotice("Conta criada! Confirme o seu e-mail pelo link enviado antes de entrar.");
-        }
         return;
       }
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
@@ -164,7 +145,7 @@ export function LoginClient({
               <p className="mt-1">
                 {authenticated
                   ? "Sessão remota autenticada. Você pode acessar o painel ou encerrar sua sessão."
-                  : "Entre com seu e-mail e senha, crie uma conta familiar ou recupere seu acesso."}
+                  : "Acesso exclusivo para usuários autorizados. Entre com seu e-mail e senha ou recupere seu acesso."}
               </p>
             </div>
 
@@ -226,7 +207,7 @@ export function LoginClient({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--vita-subtle)] p-1 text-xs font-semibold">
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--vita-subtle)] p-1 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => {
@@ -237,17 +218,6 @@ export function LoginClient({
                     className={`rounded-lg py-1.5 ${authTab === "signin" ? "bg-[var(--vita-surface)] text-[var(--vita-text-primary)] shadow-xs" : "text-[var(--vita-text-secondary)]"}`}
                   >
                     Entrar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("signup");
-                      setError(null);
-                      setNotice(null);
-                    }}
-                    className={`rounded-lg py-1.5 ${authTab === "signup" ? "bg-[var(--vita-surface)] text-[var(--vita-text-primary)] shadow-xs" : "text-[var(--vita-text-secondary)]"}`}
-                  >
-                    Criar conta
                   </button>
                   <button
                     type="button"
@@ -263,22 +233,6 @@ export function LoginClient({
                 </div>
 
                 <form onSubmit={handleSupabaseSubmit} className="space-y-3">
-                  {authTab === "signup" ? (
-                    <div>
-                      <label htmlFor="auth-fullname" className="block text-xs font-semibold text-[var(--vita-text-secondary)]">
-                        Nome completo
-                      </label>
-                      <input
-                        id="auth-fullname"
-                        type="text"
-                        required
-                        placeholder="Ex: Maria Silva"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] px-3 py-2 text-sm"
-                      />
-                    </div>
-                  ) : null}
 
                   <div>
                     <label htmlFor="auth-email" className="block text-xs font-semibold text-[var(--vita-text-secondary)]">
@@ -330,13 +284,9 @@ export function LoginClient({
                     disabled={busy}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--vita-brand)] py-2.5 text-sm font-semibold text-[var(--vita-on-brand)]"
                   >
-                    {authTab === "signup" ? <UserPlus className="h-4 w-4" /> : authTab === "reset" ? <KeyRound className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+                    {authTab === "reset" ? <KeyRound className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
                     <span>
-                      {authTab === "signup"
-                        ? "Criar conta familiar"
-                        : authTab === "reset"
-                          ? "Enviar link de recuperação"
-                          : "Entrar no painel"}
+                      {authTab === "reset" ? "Enviar link de recuperação" : "Entrar no painel"}
                     </span>
                   </button>
                 </form>

@@ -323,7 +323,7 @@ export function InteligenciaClient({
               const Icon = t.icon;
               return (
                 <button key={t.id} id={`intel-tab-${t.id}`} type="button" role="tab"
-                  aria-label={t.label} aria-selected={tab === t.id} aria-controls="intel-panel"
+                  aria-label={t.label} aria-selected={tab === t.id} aria-controls={`intel-panel-${t.id}`}
                   tabIndex={tab === t.id ? 0 : -1} onClick={() => selectTab(t.id)} onKeyDown={e => handleTabKeys(e, t.id)}
                   className={`intel-tab flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors ${tab === t.id ? "intel-tab-active" : "text-[var(--vita-text-secondary)] hover:bg-[var(--vita-subtle)]"}`}>
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{t.short}
@@ -332,7 +332,9 @@ export function InteligenciaClient({
             })}
           </nav>
         </div>
-        <div key={`${data.scope}-${tab}`} id="intel-panel" role="tabpanel" aria-labelledby={`intel-tab-${tab}`} className="space-y-3">
+        {TABS.filter(t => t.id !== tab).map(t => <div key={t.id} id={`intel-panel-${t.id}`} role="tabpanel" aria-labelledby={`intel-tab-${t.id}`} hidden />)}
+        <p className="text-xs text-[var(--vita-text-secondary)]">Escopo {data.scope === "shared" ? "compartilhado" : "pessoal"}</p>
+        <div key={`${data.scope}-${tab}`} id={`intel-panel-${tab}`} role="tabpanel" aria-labelledby={`intel-tab-${tab}`} className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-[var(--vita-text-secondary)]">{currentTab.detail}</p>
             {tab === "overview" ? <div className="flex gap-2"><button type="button" onClick={() => selectTab("opportunities")} className="rounded-lg border border-[var(--vita-border)] px-3 py-2 text-xs font-semibold">Ver oportunidades</button><button type="button" onClick={() => selectTab("copilot")} className="rounded-lg bg-[var(--vita-brand)] px-3 py-2 text-xs font-semibold text-[var(--vita-on-brand)]">Abrir Copiloto</button></div> : null}
