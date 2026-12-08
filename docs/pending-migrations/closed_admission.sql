@@ -50,7 +50,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.household_members m WHERE m.household_id=v_inv.household_id AND m.user_id=v_uid) THEN
     RAISE EXCEPTION 'AUTH_FORBIDDEN: vínculo existente deve ser gerenciado pelo administrador';
   END IF;
-  IF NOT vita_private.can_manage_household(v_inv.household_id) AND NOT EXISTS (SELECT 1 FROM public.household_members m WHERE m.household_id=v_inv.household_id AND m.user_id=v_inv.invited_by AND m.status='active' AND m.role IN ('owner','partner')) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.household_members m WHERE m.household_id=v_inv.household_id AND m.user_id=v_inv.invited_by AND m.status='active' AND m.role IN ('owner','partner')) THEN
     RAISE EXCEPTION 'AUTH_FORBIDDEN: convite sem administrador ativo';
   END IF;
 
@@ -107,4 +107,68 @@ $$;
 REVOKE ALL ON FUNCTION public.vita_bootstrap_user_household(text,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.vita_bootstrap_user_household(text,text) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.vita_update_member_role(
+  p_household_id uuid,
+  p_member_id uuid,
+  p_role text,
+  p_status text DEFAULT 'active'
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_target public.household_members%ROWTYPE;
+BEGIN
+  IF v_uid IS NULL OR NOT vita_private.can_manage_household(p_household_id) THEN
+    RAISE EXCEPTION 'AUTH_FORBIDDEN: somente owner ou partner pode gerenciar integrantes';
+  END IF;
+
+  IF p_role NOT IN ('partner', 'member', 'viewer') THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: papel inválido para alteração';
+  END IF;
+
+  IF p_status NOT IN ('active', 'revoked') THEN
+    RAISE EXCEPTION 'VALIDATION_ERROR: status inválido';
+  END IF;
+
+  SELECT * INTO v_target
+  FROM public.household_members
+  WHERE id = p_member_id AND household_id = p_household_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'MEMBER_NOT_FOUND';
+  END IF;
+
+  IF v_target.role = 'owner' THEN
+    RAISE EXCEPTION 'AUTH_FORBIDDEN: não é permitido rebaixar ou revogar o titular';
+  END IF;
+
+  IF v_target.user_id = v_uid THEN
+    RAISE EXCEPTION 'AUTH_FORBIDDEN: não é permitido alterar o próprio vínculo';
+  END IF;
+
+  UPDATE public.household_members
+  SET role = p_role,
+      status = p_status,
+      updated_at = now()
+  WHERE id = p_member_id;
+
+  INSERT INTO public.audit_logs (household_id, actor_user_id, action, entity_type, entity_id, metadata)
+  VALUES (
+    p_household_id,
+    v_uid,
+    'household.member_updated',
+    'household_member',
+    p_member_id,
+    jsonb_build_object('role', p_role, 'status', p_status)
+  );
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.vita_update_member_role(uuid, uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.vita_update_member_role(uuid, uuid, text, text) TO authenticated;
 COMMIT;
