@@ -97,6 +97,7 @@ export function ConfiguracoesClient({ initialData }: { initialData: SerializedDa
   return (
     <AppShell householdName={initialData.householdName} isDemoData={initialData.isDemoData}>
       <div className="space-y-6">
+        <Link href="/acessos" className="inline-flex rounded-lg border border-[var(--vita-border)] bg-[var(--vita-surface)] px-3 py-2 text-xs font-semibold">Gestão de Acessos</Link>
         <div>
           <h1 className="font-display text-2xl font-bold">Privacidade, Segurança &amp; LGPD</h1>
           <p className="text-sm text-[var(--vita-text-secondary)]">

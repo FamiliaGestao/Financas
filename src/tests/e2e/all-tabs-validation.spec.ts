@@ -11,6 +11,7 @@ const PROTECTED_ROUTES: Array<{ path: string; heading: string | RegExp }> = [
   { path: "/calendario", heading: "Calendário Financeiro" },
   { path: "/importacao", heading: /Importação de Extratos/ },
   { path: "/familia", heading: /Família & Permissões/ },
+  { path: "/acessos", heading: "Gestão de Acessos" },
   { path: "/onboarding", heading: /Diagnóstico & Onboarding Progressivo/ },
   { path: "/configuracoes", heading: /Privacidade, Segurança & LGPD/ },
 ];
@@ -193,5 +194,35 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "light");
     await page.getByRole("button", { name: "Ativar tema escuro" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "dark");
+  });
+
+  test("Gestão de Acessos: família autorizada, usuário, alteração de perfil e bloqueio de observador", async ({ page }) => {
+    const initial = await page.request.get("/api/access");
+    expect(initial.ok()).toBeTruthy();
+    const overview = await initial.json() as {householdId:string;userId:string;role:string};
+    expect(overview.role).toBe("owner");
+    const deniedFamily = await page.request.get("/api/access?householdId=unauthorized-family");
+    expect(deniedFamily.status()).toBe(403);
+    await page.goto("/acessos");
+    await expect(page.getByRole("heading",{name:"Gestão de Acessos"})).toBeVisible();
+    await page.getByRole("button",{name:"Convites",exact:true}).click();
+    await page.getByLabel("Nome",{exact:true}).fill("Observador de teste");
+    await page.getByLabel("E-mail autorizado").fill("access-test@example.invalid");
+    await page.getByLabel("Perfil",{exact:true}).selectOption("member");
+    await page.getByRole("button",{name:"Criar convite"}).click();
+    await expect(page.getByRole("status")).toContainText("Integrante adicionado");
+    await page.getByRole("button",{name:"Usuários",exact:true}).click();
+    await page.getByRole("combobox",{name:"Perfil de Observador de teste"}).selectOption("viewer");
+    await expect(page.getByRole("status")).toContainText("Perfil atualizado");
+    const updated=await (await page.request.get("/api/access")).json() as {members:Array<{id:string;userId:string;displayName:string;role:string}>};
+    const target=updated.members.find(m=>m.displayName==="Observador de teste");
+    expect(target?.role).toBe("viewer");
+    const own=updated.members.find(m=>m.userId===overview.userId)!;
+    const self=await page.request.post("/api/access",{data:{action:"update",householdId:overview.householdId,memberId:own.id,role:"viewer",status:"revoked"}});
+    expect(self.status()).toBe(403);
+    await page.request.post("/api/auth",{data:{userId:target!.userId}});
+    const blocked=await page.request.post("/api/access",{data:{action:"invite",householdId:overview.householdId,displayName:"Intruso",email:"blocked@example.invalid",role:"partner"}});
+    expect(blocked.status()).toBe(403);
+    await page.request.post("/api/auth",{data:{userId:overview.userId}});
   });
 });
