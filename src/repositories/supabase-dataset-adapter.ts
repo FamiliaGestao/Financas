@@ -2077,24 +2077,40 @@ export async function syncRemoteDatasetChanges(params: {
   }
 
   const prefDiff = diffById(before.financialPreferences, after.financialPreferences);
+  if (prefDiff.removed.length > 0) {
+    const { error } = await supabase
+      .from("financial_preferences")
+      .delete()
+      .in(
+        "id",
+        prefDiff.removed.map((p) => codec.toDb(p.id)),
+      );
+    assertDbSuccess(error, "financial_preferences.delete");
+  }
   for (const p of prefDiff.added) {
-    const { error } = await supabase.from("financial_preferences").insert({
-      id: codec.toDb(p.id),
-      household_id: householdId,
-      preference_key: p.preferenceKey,
-      preference_value: {
-        value: p.preferenceValue,
-        scopeType: p.scopeType ?? null,
-        confidenceStatus: p.confidenceStatus ?? null,
-        isInferred: p.isInferred ?? false,
-        isProtectedOverride: p.isProtectedOverride ?? false,
-        correctedBy: p.correctedBy ?? null,
-        evidence: p.evidence ?? [],
+    const { error } = await supabase.from("financial_preferences").upsert(
+      {
+        id: codec.toDb(p.id),
+        household_id: householdId,
+        preference_key: p.preferenceKey,
+        preference_value: {
+          value: p.preferenceValue,
+          scopeType: p.scopeType ?? null,
+          confidenceStatus: p.confidenceStatus ?? null,
+          isInferred: p.isInferred ?? false,
+          isProtectedOverride: p.isProtectedOverride ?? false,
+          correctedBy: p.correctedBy ?? null,
+          evidence: p.evidence ?? [],
+        },
+        source: p.source,
+        visibility: p.visibility,
+        owner_user_id: userId,
       },
-      source: p.source,
-      visibility: p.visibility,
-      owner_user_id: userId,
-    });
+      {
+        onConflict: "household_id,owner_user_id,visibility,preference_key",
+        ignoreDuplicates: true,
+      },
+    );
     assertDbSuccess(error, "financial_preferences.insert");
   }
   for (const p of prefDiff.updated) {
@@ -2118,7 +2134,7 @@ export async function syncRemoteDatasetChanges(params: {
 
   const mapDiff = diffById(before.merchantCategoryMappings, after.merchantCategoryMappings);
   if (mapDiff.added.length > 0) {
-    const { error } = await supabase.from("merchant_category_mappings").insert(
+    const { error } = await supabase.from("merchant_category_mappings").upsert(
       mapDiff.added.map((m) => ({
         id: codec.toDb(m.id),
         household_id: householdId,
@@ -2130,6 +2146,7 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: m.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "merchant_category_mappings.insert");
   }
@@ -2149,7 +2166,7 @@ export async function syncRemoteDatasetChanges(params: {
   // 10. Cycle C Intelligence tables
   const patDiff = diffById(before.financialPatterns, after.financialPatterns);
   if (patDiff.added.length > 0) {
-    const { error } = await supabase.from("financial_patterns").insert(
+    const { error } = await supabase.from("financial_patterns").upsert(
       patDiff.added.map((p) => ({
         id: codec.toDb(p.id),
         household_id: householdId,
@@ -2166,6 +2183,7 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: p.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "financial_patterns.insert");
   }
@@ -2183,7 +2201,7 @@ export async function syncRemoteDatasetChanges(params: {
 
   const fhsDiff = diffById(before.financialHealthScores, after.financialHealthScores);
   if (fhsDiff.added.length > 0) {
-    const { error } = await supabase.from("financial_health_scores").insert(
+    const { error } = await supabase.from("financial_health_scores").upsert(
       fhsDiff.added.map((s) => ({
         id: codec.toDb(s.id),
         household_id: householdId,
@@ -2208,13 +2226,14 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: s.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "financial_health_scores.insert");
   }
 
   const oppDiff = diffById(before.savingsOpportunities, after.savingsOpportunities);
   if (oppDiff.added.length > 0) {
-    const { error } = await supabase.from("savings_opportunities").insert(
+    const { error } = await supabase.from("savings_opportunities").upsert(
       oppDiff.added.map((o) => ({
         id: codec.toDb(o.id),
         household_id: householdId,
@@ -2248,6 +2267,7 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: o.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "savings_opportunities.insert");
   }
@@ -2261,7 +2281,7 @@ export async function syncRemoteDatasetChanges(params: {
 
   const recommendationDiff = diffById(before.recommendations, after.recommendations);
   if (recommendationDiff.added.length > 0) {
-    const { error } = await supabase.from("recommendations").insert(
+    const { error } = await supabase.from("recommendations").upsert(
       recommendationDiff.added.map((r) => ({
         id: codec.toDb(r.id),
         household_id: householdId,
@@ -2288,6 +2308,7 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: r.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "recommendations.insert");
   }
@@ -2505,7 +2526,7 @@ export async function syncRemoteDatasetChanges(params: {
 
   const notifDiff = diffById(before.notifications, after.notifications);
   if (notifDiff.added.length > 0) {
-    const { error } = await supabase.from("notifications").insert(
+    const { error } = await supabase.from("notifications").upsert(
       notifDiff.added.map((n) => ({
         id: codec.toDb(n.id),
         household_id: householdId,
@@ -2520,6 +2541,7 @@ export async function syncRemoteDatasetChanges(params: {
         visibility: n.visibility,
         owner_user_id: userId,
       })),
+      { ignoreDuplicates: true },
     );
     assertDbSuccess(error, "notifications.insert");
   }
@@ -2533,7 +2555,7 @@ export async function syncRemoteDatasetChanges(params: {
 
   const npDiff = diffById(before.notificationPreferences, after.notificationPreferences);
   if (npDiff.added.length > 0) {
-    const { error } = await supabase.from("notification_preferences").insert(
+    const { error } = await supabase.from("notification_preferences").upsert(
       npDiff.added.map((np) => ({
         id: codec.toDb(np.id),
         household_id: householdId,
@@ -2545,6 +2567,7 @@ export async function syncRemoteDatasetChanges(params: {
         hide_amounts_on_lock_screen: np.hideAmountsOnLockScreen,
         muted_event_types: np.mutedEventTypes,
       })),
+      { onConflict: "household_id,user_id" },
     );
     assertDbSuccess(error, "notification_preferences.insert");
   }

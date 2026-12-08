@@ -11,6 +11,7 @@ import type {
   NotificationEventType,
   NotificationPreferences,
   ReceiptItemRecord,
+  RecommendationItem,
   Visibility,
 } from "@/domain/types";
 import { runWalkForwardBacktest } from "@/engines/backtesting/forecast-eval";
@@ -656,10 +657,39 @@ export function applyDraftActionService(params: {
     };
     dataset.budgets.push(newBudget);
   } else {
+    const recId = `rec-from-${draft.id}`;
+    if (!dataset.recommendations.some((r) => r.id === recId)) {
+      const recItem: RecommendationItem = {
+        id: recId,
+        householdId: ctx.householdId,
+        engineVersion: "copilot-v1.0.0",
+        sourceEngine: "copilot",
+        priorityTier: "intermediate",
+        priorityScore: 50,
+        dedupKey: recId,
+        title: draft.title,
+        summary: draft.justification,
+        suggestedAction: draft.consequences[0] ?? draft.justification,
+        potentialMonthlyCents: draft.estimatedImpactCents,
+        confidence: "medium",
+        status: "in_progress",
+        validUntil: today,
+        snoozeUntil: null,
+        linkedOpportunityId: null,
+        goalImpact: null,
+        evidence: [draft.justification],
+        limitations: draft.assumptions,
+        dataFingerprint: draft.contextFingerprint,
+        visibility: draft.visibility,
+        ownerUserId: ctx.userId,
+      };
+      dataset.recommendations.push(recItem);
+    }
+
     const mission: FinancialMission = {
       id: crypto.randomUUID(),
       householdId: ctx.householdId,
-      recommendationId: `rec-from-${draft.id}`,
+      recommendationId: recId,
       goalId: null,
       title: draft.title,
       description: draft.justification,

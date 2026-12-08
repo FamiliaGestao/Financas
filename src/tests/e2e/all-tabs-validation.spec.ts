@@ -1,0 +1,124 @@
+import { expect, test } from "@playwright/test";
+
+const PROTECTED_ROUTES: Array<{ path: string; heading: string | RegExp }> = [
+  { path: "/", heading: "Central Financeira" },
+  { path: "/movimentacoes", heading: /Movimentações/ },
+  { path: "/planejamento", heading: "Central de Planejamento" },
+  { path: "/objetivos", heading: /Objetivos, Reservas & Patrimônio/ },
+  { path: "/inteligencia", heading: "Central VITA Intelligence" },
+  { path: "/contas", heading: "Contas e Conciliação" },
+  { path: "/cartoes", heading: "Cartões de Crédito e Faturas" },
+  { path: "/calendario", heading: "Calendário Financeiro" },
+  { path: "/importacao", heading: /Importação de Extratos/ },
+  { path: "/familia", heading: /Família & Permissões/ },
+  { path: "/onboarding", heading: /Diagnóstico & Onboarding Progressivo/ },
+  { path: "/configuracoes", heading: /Privacidade, Segurança & LGPD/ },
+];
+
+const PLANNING_TABS = [
+  "Orçamentos",
+  "Fluxo Futuro",
+  "Dívidas",
+  "Custo de Vida",
+  "Simulador & Compra",
+  "Fechamento",
+];
+
+const INTELLIGENCE_TABS = [
+  "Visão geral",
+  "VITA Copilot",
+  "Resumo & Notificações",
+  "Oportunidades",
+  "Padrões de consumo",
+  "Plano de ação",
+  "Evolução financeira",
+  "O que o VITA aprendeu",
+];
+
+test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-abas", () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.post("/api/onboarding", {
+      data: { action: "reset_empty", confirmDestructiveReset: true },
+    });
+    expect(res.ok()).toBeTruthy();
+  });
+
+  test.afterAll(async ({ request }) => {
+    await request.post("/api/onboarding", {
+      data: { action: "reset_empty", confirmDestructiveReset: true },
+    });
+  });
+
+  test("valida todas as 13 rotas, 6 abas de Planejamento, 8 abas de Inteligência e reloads sem erros 500/console", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    const serverErrors: Array<{ url: string; status: number }> = [];
+
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => {
+      pageErrors.push(err.message);
+    });
+    page.on("response", (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push({ url: res.url(), status: res.status() });
+      }
+    });
+
+    // Popular cenário demo para exercitar renderização com dados reais em todas as abas
+    const demoRes = await page.request.post("/api/onboarding", {
+      data: { action: "load_demo" },
+    });
+    expect(demoRes.ok()).toBeTruthy();
+
+    // 1. Validar todas as 12 rotas autenticadas
+    for (const route of PROTECTED_ROUTES) {
+      const response = await page.goto(route.path);
+      expect(response?.status() ?? 0, `Status inesperado em ${route.path}`).toBeLessThan(400);
+      await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible({
+        timeout: 10000,
+      });
+    }
+
+    // 2. Validar rota pública /login (autenticado mostra controle de sessão)
+    const loginRes = await page.goto("/login");
+    expect(loginRes?.status() ?? 0).toBeLessThan(400);
+    await expect(page.getByRole("heading", { level: 1, name: "VITA Finance" })).toBeVisible();
+
+    // 3. Validar todas as 6 sub-abas de /planejamento
+    await page.goto("/planejamento");
+    for (const tabLabel of PLANNING_TABS) {
+      const tab = page.getByRole("tab", { name: tabLabel });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+    }
+
+    // 4. Validar todas as 8 sub-abas de /inteligencia + alternância de escopo + 2 reloads
+    await page.goto("/inteligencia");
+    for (const tabLabel of INTELLIGENCE_TABS) {
+      const tab = page.getByRole("tab", { name: tabLabel });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+    }
+
+    // Alternar escopo Pessoal -> Família
+    await page.getByRole("button", { name: "Meu Espaço Pessoal" }).click();
+    await expect(page.getByText(/escopo pessoal/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Família (Compartilhado)" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Central VITA Intelligence" })).toBeVisible();
+
+    // Recarregar /inteligencia 2x consecutivas para garantir idempotência sem erro 500
+    for (let i = 0; i < 2; i += 1) {
+      const reloadRes = await page.reload();
+      expect(reloadRes?.status() ?? 0, `Reload #${i + 1} de /inteligencia falhou`).toBeLessThan(400);
+      await expect(page.getByRole("heading", { level: 1, name: "Central VITA Intelligence" })).toBeVisible();
+    }
+
+    expect(serverErrors, "Respostas HTTP >= 500 detectadas").toEqual([]);
+    expect(pageErrors, "Exceções não tratadas na página").toEqual([]);
+    expect(consoleErrors, "Erros de console detectados").toEqual([]);
+  });
+});

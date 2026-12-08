@@ -56,16 +56,24 @@ function computeIntelligenceFingerprint(params: {
   return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 16);
 }
 
-function upsertByKey<T>(
+function upsertByKey<T extends { id: string }>(
   existing: T[],
   incoming: readonly T[],
   getKey: (item: T) => string,
   belongsToScope: (item: T) => boolean,
 ): T[] {
   const outsideScope = existing.filter((e) => !belongsToScope(e));
+  const existingScopedMap = new Map<string, T>();
+  for (const e of existing) {
+    if (belongsToScope(e)) {
+      existingScopedMap.set(getKey(e), e);
+    }
+  }
   const map = new Map<string, T>();
   for (const item of incoming) {
-    map.set(getKey(item), item);
+    const key = getKey(item);
+    const prev = existingScopedMap.get(key);
+    map.set(key, prev ? { ...item, id: prev.id } : item);
   }
   return [...outsideScope, ...Array.from(map.values())];
 }
@@ -209,13 +217,31 @@ function computeScopedIntelligenceInternal(params: {
   });
 
   // 5. M08 — Financial Health Engine (FHE) + Estágio de Estabilização
+  const existingFhsForPeriod =
+    scopedFhsHistory.find(
+      (f) =>
+        f.periodYear === curYear &&
+        f.periodMonth === curMonth &&
+        f.engineVersion === "fhe-v1.0.0" &&
+        f.ownerUserId === ctx.userId,
+    ) ??
+    scopedFhsHistory.find(
+      (f) =>
+        f.periodYear === curYear &&
+        f.periodMonth === curMonth &&
+        f.engineVersion === "fhe-v1.0.0",
+    ) ??
+    null;
+
   const prevFhsForPeriod =
     scopedFhsHistory
       .filter((f) => !(f.periodYear === curYear && f.periodMonth === curMonth && f.engineVersion === "fhe-v1.0.0"))
       .sort((a, b) => b.periodYear * 12 + b.periodMonth - (a.periodYear * 12 + a.periodMonth))[0] ?? null;
 
   const fhe = computeFinancialHealthScore({
-    id: `fhs-${scope}-${curYear}-${String(curMonth).padStart(2, "0")}-v1`,
+    id:
+      existingFhsForPeriod?.id ??
+      `fhs-${scope}-${curYear}-${String(curMonth).padStart(2, "0")}-v1`,
     householdId: ctx.householdId,
     ownerUserId: ctx.userId,
     visibility,

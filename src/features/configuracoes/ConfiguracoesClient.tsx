@@ -70,6 +70,9 @@ export function ConfiguracoesClient({ initialData }: { initialData: SerializedDa
     setConfirmResetStep(false);
     if (res.ok) {
       setMessage("Base local redefinida para estado inicial vazio.");
+    } else {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      setMessage(body.error ?? "Não foi possível limpar a base local.");
     }
   }
 

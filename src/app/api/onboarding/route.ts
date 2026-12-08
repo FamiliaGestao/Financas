@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runWithHouseholdDataset } from "@/repositories/request-dataset-context";
-import { isAutomatedTestEnvironment } from "@/repositories/runtime-mode";
+import { isAutomatedTestEnvironment, resolvePersistenceMode } from "@/repositories/runtime-mode";
 import { requireAuthenticatedUserId } from "@/security/session";
 import {
   createIncomeSourceService,
@@ -41,6 +41,15 @@ export async function POST(request: NextRequest) {
       if (!isAutomatedTestEnvironment()) {
         await requireAuthenticatedUserId();
       }
+      if (resolvePersistenceMode() === "supabase") {
+        return NextResponse.json(
+          {
+            error:
+              "Esta ação está disponível apenas no modo local de demonstração. Em produção, seus dados são mantidos com segurança no banco remoto.",
+          },
+          { status: 400 },
+        );
+      }
       return NextResponse.json(
         resetToEmptyWorkspaceService({
           explicitUserConfirmation: body.confirmDestructiveReset,
@@ -51,6 +60,15 @@ export async function POST(request: NextRequest) {
     const sessionUserId = await requireAuthenticatedUserId();
     return await runWithHouseholdDataset(sessionUserId, () => {
       if (body.action === "load_demo") {
+        if (resolvePersistenceMode() === "supabase") {
+          return NextResponse.json(
+            {
+              error:
+                "Esta ação está disponível apenas no modo local de demonstração. Em produção, seus dados são mantidos com segurança no banco remoto.",
+            },
+            { status: 400 },
+          );
+        }
         return NextResponse.json(
           loadDemoScenarioService({
             explicitUserConfirmation: body.confirmDestructiveReset ?? true,

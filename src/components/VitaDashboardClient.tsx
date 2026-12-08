@@ -15,6 +15,7 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
   const [data, setData] = useState<SerializedDashboard>(initialData);
   const [quickOpen, setQuickOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function refresh() {
     const res = await fetch("/api/dashboard", { cache: "no-store" });
@@ -26,8 +27,9 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
 
   async function handleDemoAction(action: "load_demo" | "reset_empty") {
     setBusyAction(true);
+    setActionError(null);
     try {
-      await fetch("/api/onboarding", {
+      const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -35,7 +37,14 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
           confirmDestructiveReset: action === "reset_empty",
         }),
       });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setActionError(body.error ?? "Não foi possível executar esta ação.");
+        return;
+      }
       await refresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Erro ao processar ação.");
     } finally {
       setBusyAction(false);
     }
@@ -85,6 +94,15 @@ export function VitaDashboardClient({ initialData }: { initialData: SerializedDa
         </div>
 
         {/* Estado vazio didático (Seção 51) */}
+        {actionError ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[var(--vita-risk)]/35 bg-[var(--vita-risk)]/10 px-4 py-2.5 text-xs font-medium text-[var(--vita-risk-text)]"
+          >
+            {actionError}
+          </div>
+        ) : null}
+
         {isEmpty ? (
           <section className="rounded-3xl border border-dashed border-[var(--vita-brand)]/45 bg-[var(--vita-surface)] p-6">
             <h2 className="font-display text-lg font-bold">
