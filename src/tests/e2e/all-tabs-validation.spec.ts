@@ -162,4 +162,36 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     await expect.poll(() => nav.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
     expect((await sidebar.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   });
+
+  test("Inteligência matte: navegação direta, paginação, busca e preferência visual", async ({ page, request }) => {
+    for (let i = 1; i <= 14; i += 1) {
+      const response = await request.post("/api/intelligence", { data: {
+        action: "save_preference", preferenceKey: `matte_paginacao_${String(i).padStart(2,"0")}`,
+        preferenceValue: `Diretriz de teste ${i}`, visibility: "shared"
+      }});
+      expect(response.ok()).toBeTruthy();
+    }
+    await page.goto("/inteligencia?tab=learned");
+    await expect(page.getByRole("tab", { name: "O que o Stravix aprendeu" })).toHaveAttribute("aria-selected", "true");
+    const pager = page.getByRole("group", { name: "Paginação de preferências" });
+    await expect(pager).toBeVisible();
+    await expect(pager).toContainText("1–6 de 14");
+    await pager.getByRole("button", { name: "Próxima página de preferências" }).click();
+    await expect(pager).toContainText("7–12 de 14");
+    await pager.getByRole("button", { name: "Última página de preferências" }).click();
+    await expect(pager).toContainText("13–14 de 14");
+    await page.getByRole("textbox", { name: "Buscar preferências" }).fill("matte_paginacao_14");
+    await expect(pager).toContainText("1–1 de 1");
+    await expect(page.getByText("matte_paginacao_14", { exact: false }).first()).toBeVisible();
+    await page.getByRole("tab", { name: "Visão geral" }).click();
+    await expect(page.getByRole("heading", { name: "Central Stravix Intelligence" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(18, 19, 22)");
+    await page.getByRole("button", { name: "Ativar tema claro" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "light");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "light");
+    await page.getByRole("button", { name: "Ativar tema escuro" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "dark");
+  });
 });
