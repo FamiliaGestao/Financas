@@ -48,7 +48,7 @@ describe("Migration 000006 — Atomic Financial Unit RPC, Concurrent Deltas & OC
     await db.exec(loadMigration("20261207000004_vita_copilot_and_parity_schema.sql"));
     await db.exec(loadMigration("20261207000005_vita_release_hardening.sql"));
     await db.exec(loadMigration("20261207000006_vita_atomic_sync_and_concurrency.sql"));
-    await db.exec(loadMigration("20261208000007_vita_read_dataset_batch.sql"));
+    await db.exec(loadMigration("20261208014329_vita_read_dataset_batch.sql"));
 
     await db.exec(`
       INSERT INTO auth.users (id, email) VALUES

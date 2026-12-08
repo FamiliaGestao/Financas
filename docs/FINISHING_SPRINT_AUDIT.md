@@ -1,8 +1,8 @@
 # Sprint de acabamento — revisão inicial
-Baseline: 9fb9c0c68a34efe7ba1b9a3aeac5fc314e5ea61f (main). CI existente: https://github.com/FamiliaGestao/Financas/actions/runs/47960072919 (success). A CI existente não executa Playwright.
+Baseline: 9fb9c0c68a34efe7ba1b9a3aeac5fc314e5ea61f (main). CI da baseline: https://github.com/FamiliaGestao/Financas/actions/runs/47960072919 (success). A CI da branch inclui Playwright com persistência local descartável.
 ## Performance
 - loadRemoteDataset fazia 48 consultas PostgREST paralelas por leitura, além da sessão, identificação do domicílio e eventual inicialização. O lote proposto é 1 RPC SQL invoker para a leitura, mantendo RLS, a ordem existente, escopo do perfil e precisão BIGINT como texto. Não é cache global e não ignora falhas de autorização.
-- A migração 000007 ainda precisa ser aplicada em ambiente autorizado de teste e a latência autenticada medida antes/depois. Fallback legado somente para função indisponível. Não houve benchmark de navegação autenticada nesta revisão.
+- A sétima migração foi validada em transação com rollback no PostgreSQL hospedado e aplicada em produção pelo Supabase MCP, que registrou a versão 20261208014329. O arquivo local foi alinhado ao histórico remoto. A latência autenticada ainda precisa ser medida antes/depois. Fallback legado somente para função indisponível. Não houve benchmark de navegação autenticada nesta revisão.
 - O limite de linhas do PostgREST pode truncar as leituras legadas; a agregação SQL evita o limite por tabela na leitura agrupada. O crescimento do payload exige futura projeção por domínio/paginação, sem excluir histórico necessário aos cálculos.
 - Supabase Performance Advisor reportou 130 FKs sem índice de cobertura. Não são evidência de lentidão específica; não criar índices indiscriminadamente. Investigar planos de execução e volume antes de aplicar.
 ## Branding
