@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/icons/icon-192.svg",
-    apple: "/icons/icon-192.svg",
+    icon: "/icons/icon-192.svg?v=2",
+    apple: "/icons/icon-192.svg?v=2",
   },
 };
 
@@ -35,10 +35,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#4F46E5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B1224" },
-  ],
+  themeColor: "#121316",
 };
 
 export default function RootLayout({

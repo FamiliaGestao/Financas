@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { KeyRound, Shield, UserCheck, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import type { HouseholdRole } from "@/domain/types";
@@ -27,6 +28,7 @@ export function FamiliaClient({ initialData }: { initialData: SerializedDashboar
   const router = useRouter();
   const [data, setData] = useState(initialData);
   const [displayName, setDisplayName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
   const [role, setRole] = useState<"partner" | "member" | "viewer">("partner");
   const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [inviteNameInput, setInviteNameInput] = useState("");
@@ -74,7 +76,7 @@ export function FamiliaClient({ initialData }: { initialData: SerializedDashboar
     const res = await fetch("/api/household", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create_invite", displayName, role }),
+      body: JSON.stringify({ action: "create_invite", displayName, role, email: mode === "supabase" ? inviteEmail : undefined }),
     });
     const body = (await res.json()) as { error?: string; inviteCode?: string };
     if (!res.ok) {
@@ -82,6 +84,7 @@ export function FamiliaClient({ initialData }: { initialData: SerializedDashboar
       return;
     }
     setDisplayName("");
+    setInviteEmail("");
     if (body.inviteCode) {
       setGeneratedInviteCode(body.inviteCode);
       setNotice("Convite gerado com validade de 7 dias. Compartilhe o código com o integrante.");
@@ -141,6 +144,7 @@ export function FamiliaClient({ initialData }: { initialData: SerializedDashboar
       <div className="space-y-6">
         <div>
           <h1 className="font-display text-2xl font-bold">Família &amp; Permissões</h1>
+          <Link href="/acessos" className="mt-3 inline-flex rounded-lg border border-[var(--vita-border)] px-3 py-2 text-xs font-semibold">Abrir Gestão de Acessos</Link>
           <p className="text-sm text-[var(--vita-text-secondary)]">
             Cooperação financeira com privacidade explícita: registros marcados como pessoais nunca vazam para totais ou gráficos de outro integrante.
           </p>
@@ -262,6 +266,7 @@ export function FamiliaClient({ initialData }: { initialData: SerializedDashboar
                   <option value="viewer">Viewer (Somente leitura)</option>
                 </select>
               </div>
+              {mode === "supabase" ? <label className="block text-xs font-semibold">E-mail autorizado<input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--vita-border)] bg-[var(--vita-canvas)] px-3 py-2 text-sm" /></label> : null}
               {generatedInviteCode ? (
                 <div className="rounded-xl border border-[var(--vita-border)] bg-[var(--vita-subtle)] p-3 text-xs">
                   <p className="font-semibold flex items-center gap-1.5">

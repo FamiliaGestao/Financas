@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
 
     return await runWithHouseholdDataset(sessionUserId, async () => {
       if (mode === "supabase") {
+        if (!body.email) return NextResponse.json({ error: "Informe o e-mail autorizado do integrante." }, { status: 400 });
         const dataset = loadLocalDataset();
         const ctx = resolveDatasetSecurityContext(dataset, sessionUserId);
         if (!canManageHouseholdRole(ctx.role)) {
@@ -129,7 +130,7 @@ export async function POST(request: NextRequest) {
           .insert({
             household_id: dataset.householdId,
             invite_code: inviteCode,
-            email: body.email ?? null,
+            email: body.email?.toLowerCase(),
             display_name: displayName,
             role,
             invited_by: sessionUserId,

@@ -56,7 +56,7 @@ export function SafeToSpendHeroCard({
           <div
             role="tablist"
             aria-label="Horizonte do SafeToSpend"
-            className="inline-flex rounded-xl border border-white/15 bg-[#0B1224]/55 p-1"
+            className="inline-flex rounded-xl border border-white/15 bg-[var(--stravix-sidebar-bg)]/55 p-1"
           >
             <button
               type="button"
@@ -65,7 +65,7 @@ export function SafeToSpendHeroCard({
               onClick={() => setHorizonView("until_next_income")}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 horizonView === "until_next_income"
-                  ? "bg-white text-[#0F172A] shadow-xs"
+                  ? "bg-white text-[#101828] shadow-xs"
                   : "text-[#E2E8F0] hover:text-white"
               }`}
             >
@@ -78,7 +78,7 @@ export function SafeToSpendHeroCard({
               onClick={() => setHorizonView("until_end_of_month")}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 horizonView === "until_end_of_month"
-                  ? "bg-white text-[#0F172A] shadow-xs"
+                  ? "bg-white text-[#101828] shadow-xs"
                   : "text-[#E2E8F0] hover:text-white"
               }`}
             >

@@ -635,8 +635,8 @@ export function PlanejamentoClient({ initialData }: { initialData: SerializedPla
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <ReferenceLine y={0} stroke="#C03D32" strokeDasharray="4 4" />
-                  <Line type="monotone" dataKey="saldoReais" stroke="#2558B0" strokeWidth={2} dot={false} />
+                  <ReferenceLine y={0} stroke="#EF4444" strokeDasharray="4 4" />
+                  <Line type="monotone" dataKey="saldoReais" stroke="#2F65F5" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

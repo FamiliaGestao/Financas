@@ -1,51 +1,62 @@
 @import "tailwindcss";
 
 :root {
-  --vita-canvas: #F3F6FC;
-  --vita-surface: #FFFFFF;
-  --vita-subtle: #EEF2FF;
-  --vita-border: #E2E8F0;
-  --vita-text-primary: #0F172A;
-  --vita-text-secondary: #475569;
-  --vita-brand: #4F46E5;
-  --vita-on-brand: #FFFFFF;
-  --vita-positive: #10B981;
-  --vita-positive-text: #047857;
-  --vita-warning: #D97706;
-  --vita-warning-text: #92400E;
-  --vita-risk: #E11D48;
-  --vita-risk-text: #BE123C;
-  --vita-projection: #6366F1;
-  --vita-projection-text: #4338CA;
-  --stravix-sidebar-bg: #0B1224;
-  --stravix-sidebar-surface: #131C35;
-  --stravix-sidebar-border: #1E293B;
-  --stravix-sidebar-text: #F8FAFC;
-  --stravix-sidebar-muted: #94A3B8;
-  --stravix-accent-cyan: #38BDF8;
-  --stravix-brand-gradient: linear-gradient(135deg, #2563EB 0%, #5B21B6 100%);
-  --stravix-hero-gradient: linear-gradient(125deg, #0A1633 0%, #17306B 52%, #5B21B6 100%);
+  /* Official Stravix UI and logo palette, from Stravix Unique globals.css. */
+  --stravix-navy-950: #08132F;
+  --stravix-navy-900: #101D52;
+  --stravix-navy-800: #17285D;
+  --stravix-blue: #4F7CFF;
+  --stravix-blue-strong: #2F65F5;
+  --stravix-violet: #7757E8;
+  --stravix-logo-violet: #714EFF;
+  --stravix-magenta: #E600B8;
+  --stravix-pink: #F00091;
+  --stravix-accent-cyan: #17B9FF;
+  /* Graphite matte is the default; saturated official brand colors remain in the logo. */
+  color-scheme: dark;
+  --vita-canvas: #121316;
+  --vita-surface: #1B1E24;
+  --vita-subtle: #242932;
+  --vita-border: #343A45;
+  --vita-text-primary: #F2F3F6;
+  --vita-text-secondary: #B3BAC8;
+  --vita-brand: #A7BAFF;
+  --vita-on-brand: #10141D;
+  --vita-positive: #5CC89B;
+  --vita-positive-text: #88E2B8;
+  --vita-warning: #E1B35D;
+  --vita-warning-text: #F3D18D;
+  --vita-risk: #E66F82;
+  --vita-risk-text: #FFAFBD;
+  --vita-projection: #B2A5EA;
+  --vita-projection-text: #D2C8FF;
+  --stravix-sidebar-bg: #15171D;
+  --stravix-sidebar-surface: #232832;
+  --stravix-sidebar-border: #303540;
+  --stravix-sidebar-text: #E6E9F0;
+  --stravix-sidebar-muted: #B4BDCD;
+  --stravix-brand-gradient: linear-gradient(135deg, #3154C5 0%, #5141A4 100%);
+  --stravix-hero-gradient: linear-gradient(125deg, #202632 0%, #242B3C 58%, #322A43 100%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --vita-canvas: #070D1C;
-    --vita-surface: #0F172A;
-    --vita-subtle: #1E293B;
-    --vita-border: #26334D;
-    --vita-text-primary: #F8FAFC;
-    --vita-text-secondary: #94A3B8;
-    --vita-brand: #818CF8;
-    --vita-on-brand: #070D1C;
-    --vita-positive: #34D399;
-    --vita-positive-text: #6EE7B7;
-    --vita-warning: #F59E0B;
-    --vita-warning-text: #FCD34D;
-    --vita-risk: #F43F5E;
-    --vita-risk-text: #FDA4AF;
-    --vita-projection: #818CF8;
-    --vita-projection-text: #C7D2FE;
-  }
+html[data-finance-theme="light"] {
+  color-scheme: light;
+  --vita-canvas: #EFF0F3;
+  --vita-surface: #FDFDFE;
+  --vita-subtle: #E8EBF2;
+  --vita-border: #D5DAE3;
+  --vita-text-primary: #1B2331;
+  --vita-text-secondary: #4E5B6B;
+  --vita-brand: #3154C5;
+  --vita-on-brand: #FFFFFF;
+  --vita-positive: #10B981;
+  --vita-positive-text: #087A50;
+  --vita-warning: #D97706;
+  --vita-warning-text: #92400E;
+  --vita-risk: #EF4444;
+  --vita-risk-text: #BE123C;
+  --vita-projection: #7558D8;
+  --vita-projection-text: #5942BA;
 }
 
 html,
@@ -54,7 +65,7 @@ body {
   color: var(--vita-text-primary);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 h1,
@@ -68,3 +79,13 @@ h4,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Slim, scoped Intelligence surfaces: no expensive blur across the full page. */
+.intelligence-workspace { min-width: 0; }
+.intel-heading { padding-block: .25rem .5rem; }
+.intel-tabbar { background: var(--vita-surface); border: 1px solid var(--vita-border); border-radius: 13px; box-shadow: 0 4px 18px #00000016; }
+.intel-tab-active { color: var(--vita-brand); background: var(--vita-subtle); box-shadow: inset 0 -2px var(--vita-brand); }
+.intel-tab:focus-visible, .intelligence-workspace button:focus-visible, .intelligence-workspace input:focus-visible { outline: 2px solid var(--vita-brand); outline-offset: 2px; }
+.intelligence-workspace section, .intelligence-workspace article { min-width: 0; overflow-wrap: anywhere; }
+.intelligence-workspace [role="tabpanel"] { min-width: 0; }
+.intelligence-workspace :is(.grid,.flex) > div:has(> [aria-label^="Paginação de"]), .intelligence-workspace :is(.grid,.flex) > div:has(> div > label > input[aria-label^="Buscar "]) { grid-column: 1 / -1; flex-basis: 100%; }

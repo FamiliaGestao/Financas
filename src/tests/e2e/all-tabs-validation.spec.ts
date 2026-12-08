@@ -11,6 +11,7 @@ const PROTECTED_ROUTES: Array<{ path: string; heading: string | RegExp }> = [
   { path: "/calendario", heading: "Calendário Financeiro" },
   { path: "/importacao", heading: /Importação de Extratos/ },
   { path: "/familia", heading: /Família & Permissões/ },
+  { path: "/acessos", heading: "Gestão de Acessos" },
   { path: "/onboarding", heading: /Diagnóstico & Onboarding Progressivo/ },
   { path: "/configuracoes", heading: /Privacidade, Segurança & LGPD/ },
 ];
@@ -120,5 +121,108 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     expect(serverErrors, "Respostas HTTP >= 500 detectadas").toEqual([]);
     expect(pageErrors, "Exceções não tratadas na página").toEqual([]);
     expect(consoleErrors, "Erros de console detectados").toEqual([]);
+  });
+
+  test("mantém a sidebar fixa com rolagem independente e preserva a navegação mobile", async ({ page }) => {
+    await page.goto("/planejamento");
+    const sidebar = page.getByTestId("desktop-sidebar");
+    const content = page.getByTestId("app-content");
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("Viewport indisponível");
+    if (viewport.width < 1024) {
+      await expect(sidebar).toBeHidden();
+      await expect(page.getByRole("navigation", { name: "Navegação móvel" })).toBeVisible();
+      return;
+    }
+    await page.setViewportSize({ width: viewport.width, height: 640 });
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveCSS("position", "fixed");
+    const before = await sidebar.boundingBox();
+    const main = await content.boundingBox();
+    expect(before).not.toBeNull();
+    expect(main).not.toBeNull();
+    expect(main!.x).toBeGreaterThanOrEqual(before!.x + before!.width - 1);
+    // Ensure the page actually scrolls even with a nearly empty test dataset.
+    await page.locator("main").evaluate((node) => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "1600px";
+      spacer.setAttribute("aria-hidden", "true");
+      node.appendChild(spacer);
+    });
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    const after = await sidebar.boundingBox();
+    expect(after!.y).toBeCloseTo(before!.y, 0);
+    expect(after!.height).toBeCloseTo(640, 0);
+    const nav = page.getByTestId("sidebar-navigation-scroll");
+    await expect(nav).toHaveCSS("overflow-y", "auto");
+    const scrollable = await nav.evaluate((node) => node.scrollHeight > node.clientHeight);
+    expect(scrollable).toBeTruthy();
+    await nav.getByRole("link", { name: "Sessão e Acesso" }).scrollIntoViewIfNeeded();
+    await expect(nav.getByRole("link", { name: "Sessão e Acesso" })).toBeInViewport();
+    await expect.poll(() => nav.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect((await sidebar.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  });
+
+  test("Inteligência matte: navegação direta, paginação, busca e preferência visual", async ({ page, request }) => {
+    for (let i = 1; i <= 14; i += 1) {
+      const response = await request.post("/api/intelligence", { data: {
+        action: "save_preference", preferenceKey: `matte_paginacao_${String(i).padStart(2,"0")}`,
+        preferenceValue: `Diretriz de teste ${i}`, visibility: "shared"
+      }});
+      expect(response.ok()).toBeTruthy();
+    }
+    await page.goto("/inteligencia?tab=learned");
+    await expect(page.getByRole("tab", { name: "O que o Stravix aprendeu" })).toHaveAttribute("aria-selected", "true");
+    const pager = page.getByRole("group", { name: "Paginação de preferências" });
+    await expect(pager).toBeVisible();
+    await expect(pager).toContainText("1–6 de 14");
+    await pager.getByRole("button", { name: "Próxima página de preferências" }).click();
+    await expect(pager).toContainText("7–12 de 14");
+    await pager.getByRole("button", { name: "Última página de preferências" }).click();
+    await expect(pager).toContainText("13–14 de 14");
+    await page.getByRole("textbox", { name: "Buscar preferências" }).fill("matte_paginacao_14");
+    await expect(pager).toContainText("1–1 de 1");
+    await expect(page.getByText("matte_paginacao_14", { exact: false }).first()).toBeVisible();
+    await page.getByRole("tab", { name: "Visão geral" }).click();
+    await expect(page.getByRole("heading", { name: "Central Stravix Intelligence" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Visão geral" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(18, 19, 22)");
+    await page.getByRole("button", { name: "Ativar tema claro" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "light");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "light");
+    await page.getByRole("button", { name: "Ativar tema escuro" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-finance-theme", "dark");
+  });
+
+  test("Gestão de Acessos: família autorizada, usuário, alteração de perfil e bloqueio de observador", async ({ page }) => {
+    const initial = await page.request.get("/api/access");
+    expect(initial.ok()).toBeTruthy();
+    const overview = await initial.json() as {householdId:string;userId:string;role:string};
+    expect(overview.role).toBe("owner");
+    const deniedFamily = await page.request.get("/api/access?householdId=unauthorized-family");
+    expect(deniedFamily.status()).toBe(403);
+    await page.goto("/acessos");
+    await expect(page.getByRole("heading",{name:"Gestão de Acessos"})).toBeVisible();
+    await page.getByRole("button",{name:"Convites",exact:true}).click();
+    await page.getByLabel("Nome",{exact:true}).fill("Observador de teste");
+    await page.getByLabel("E-mail autorizado").fill("access-test@example.invalid");
+    await page.getByLabel("Perfil",{exact:true}).selectOption("member");
+    await page.getByRole("button",{name:"Criar convite"}).click();
+    await expect(page.getByRole("status").filter({hasText:"Integrante adicionado"})).toBeVisible();
+    await page.getByRole("button",{name:"Usuários",exact:true}).click();
+    await page.getByRole("combobox",{name:"Perfil de Observador de teste"}).selectOption("viewer");
+    await expect(page.getByRole("status").filter({hasText:"Perfil atualizado"})).toBeVisible();
+    const updated=await (await page.request.get("/api/access")).json() as {members:Array<{id:string;userId:string;displayName:string;role:string}>};
+    const target=updated.members.find(m=>m.displayName==="Observador de teste");
+    expect(target?.role).toBe("viewer");
+    const own=updated.members.find(m=>m.userId===overview.userId)!;
+    const self=await page.request.post("/api/access",{data:{action:"update",householdId:overview.householdId,memberId:own.id,role:"viewer",status:"revoked"}});
+    expect(self.status()).toBe(403);
+    await page.request.post("/api/auth",{data:{userId:target!.userId}});
+    const blocked=await page.request.post("/api/access",{data:{action:"invite",householdId:overview.householdId,displayName:"Intruso",email:"blocked@example.invalid",role:"partner"}});
+    expect(blocked.status()).toBe(403);
+    await page.request.post("/api/auth",{data:{userId:overview.userId}});
   });
 });

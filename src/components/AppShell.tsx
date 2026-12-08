@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { FinanceBrandMark } from "./FinanceBrandMark";
+import { FinanceThemeToggle } from "./FinanceThemeToggle";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -36,6 +37,7 @@ const SECONDARY_NAV = [
   { href: "/calendario", label: "Calendário", icon: Calendar },
   { href: "/importacao", label: "Importação CSV", icon: FileSpreadsheet },
   { href: "/familia", label: "Família", icon: Users },
+  { href: "/acessos", label: "Gestão de Acessos", icon: ShieldCheck },
   { href: "/onboarding", label: "Diagnóstico", icon: Compass },
   { href: "/configuracoes", label: "Privacidade e Ajustes", icon: Settings },
   { href: "/login", label: "Sessão e Acesso", icon: LogOut },
@@ -69,13 +71,13 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--vita-canvas)] text-[var(--vita-text-primary)] lg:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[radial-gradient(circle_at_bottom_left,rgba(91,33,182,0.34),transparent_52%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
-        <div className="mb-6 px-2">
+      <aside data-testid="desktop-sidebar" className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-64 lg:min-h-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)]  lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
+        <div className="mb-6 shrink-0 px-2">
           <Link href="/" className="flex items-center gap-2.5">
-            <FinanceBrandMark size={36} />
+            <FinanceBrandMark size={32} />
             <div>
               <div className="flex items-center gap-1.5">
-                <p className="font-display text-base font-bold leading-tight text-white">Stravix Finance</p>
+                <p className="text-base font-black tracking-tight leading-tight text-white">Stravix <span className="font-normal opacity-85">Finance</span></p>
               </div>
               <p className="mt-1 inline-flex items-center rounded-md border border-[var(--stravix-sidebar-border)] bg-[var(--stravix-sidebar-surface)] px-2 py-0.5 text-[11px] font-medium text-[#CBD5E1]">
                 {householdName}
@@ -89,6 +91,7 @@ export function AppShell({
           ) : null}
         </div>
 
+        <div data-testid="sidebar-navigation-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]">
         <nav aria-label="Navegação principal" className="space-y-1">
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
@@ -99,14 +102,14 @@ export function AppShell({
                 href={item.href}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "border border-indigo-400/35 bg-[linear-gradient(135deg,rgba(37,99,235,0.34),rgba(109,40,217,0.52))] text-white shadow-sm"
-                    : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+                    ? "border border-[#8394CF]/25 bg-[var(--stravix-sidebar-surface)] text-white shadow-sm"
+                    : "text-[var(--stravix-sidebar-muted)] hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
                 {active ? (
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--stravix-accent-cyan)]" aria-hidden="true" />
                 ) : null}
               </Link>
             );
@@ -114,7 +117,7 @@ export function AppShell({
         </nav>
 
         <div className="mt-6 border-t border-[var(--stravix-sidebar-border)] pt-5">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--stravix-sidebar-muted)]">
             Operação &amp; Família
           </p>
           <nav aria-label="Recursos secundários" className="space-y-1">
@@ -128,7 +131,7 @@ export function AppShell({
                   className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                     active
                       ? "bg-white/10 font-semibold text-white"
-                      : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+                      : "text-[var(--stravix-sidebar-muted)] hover:bg-white/5 hover:text-white"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -139,7 +142,10 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="mt-auto pt-6">
+        </div>
+
+        <div className="shrink-0 pt-4">
+          <FinanceThemeToggle />
           {onQuickEntry ? (
             <button
               type="button"
@@ -150,7 +156,7 @@ export function AppShell({
               <span>Lançamento rápido</span>
             </button>
           ) : null}
-          <div className="mt-4 flex items-center gap-2 px-2 text-xs text-[#94A3B8]">
+          <div className="mt-4 flex items-center gap-2 px-2 text-xs text-[var(--stravix-sidebar-muted)]">
             <ShieldCheck className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
             <span>Ledger determinístico ativo</span>
           </div>
@@ -158,17 +164,18 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div data-testid="app-content" className="flex min-w-0 flex-1 flex-col lg:ml-64">
         {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#1E293B] bg-[#0B1224]/95 px-4 py-3 text-white backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--stravix-sidebar-border)] bg-[var(--stravix-sidebar-bg)]/95 px-4 py-3 text-white backdrop-blur lg:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <FinanceBrandMark size={32} />
+            <FinanceBrandMark size={28} />
             <div>
-              <p className="font-display text-sm font-bold leading-none text-white">Stravix Finance</p>
+              <p className="text-sm font-black tracking-tight leading-none text-white">Stravix <span className="font-normal opacity-85">Finance</span></p>
               <p className="mt-0.5 text-[11px] text-[#CBD5E1]">{householdName}</p>
             </div>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <FinanceThemeToggle compact />
             <Link
               href="/contas"
               className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/15"
