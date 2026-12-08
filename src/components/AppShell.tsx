@@ -69,8 +69,8 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--vita-canvas)] text-[var(--vita-text-primary)] lg:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[linear-gradient(180deg,#08132f_0%,#0b1739_55%,#0d1b43_100%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
-        <div className="mb-6 px-2">
+      <aside data-testid="desktop-sidebar" className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-64 lg:min-h-0 lg:flex-col lg:border-r lg:border-[var(--stravix-sidebar-border)] lg:bg-[var(--stravix-sidebar-bg)] lg:bg-[linear-gradient(180deg,#08132f_0%,#0b1739_55%,#0d1b43_100%)] lg:px-4 lg:py-6 lg:text-[var(--stravix-sidebar-text)]">
+        <div className="mb-6 shrink-0 px-2">
           <Link href="/" className="flex items-center gap-2.5">
             <FinanceBrandMark size={32} />
             <div>
@@ -89,6 +89,7 @@ export function AppShell({
           ) : null}
         </div>
 
+        <div data-testid="sidebar-navigation-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain [scrollbar-width:thin]">
         <nav aria-label="Navegação principal" className="space-y-1">
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
@@ -139,7 +140,9 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="mt-auto pt-6">
+        </div>
+
+        <div className="shrink-0 pt-6">
           {onQuickEntry ? (
             <button
               type="button"
@@ -158,7 +161,7 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div data-testid="app-content" className="flex min-w-0 flex-1 flex-col lg:ml-64">
         {/* Mobile Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--stravix-sidebar-border)] bg-[var(--stravix-sidebar-bg)]/95 px-4 py-3 text-white backdrop-blur lg:hidden">
           <Link href="/" className="flex items-center gap-2">

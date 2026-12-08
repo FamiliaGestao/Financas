@@ -121,4 +121,45 @@ test.describe("VITA Finance — Validação Completa de Todas as 13 Rotas e Sub-
     expect(pageErrors, "Exceções não tratadas na página").toEqual([]);
     expect(consoleErrors, "Erros de console detectados").toEqual([]);
   });
+
+  test("mantém a sidebar fixa com rolagem independente e preserva a navegação mobile", async ({ page }) => {
+    await page.goto("/planejamento");
+    const sidebar = page.getByTestId("desktop-sidebar");
+    const content = page.getByTestId("app-content");
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error("Viewport indisponível");
+    if (viewport.width < 1024) {
+      await expect(sidebar).toBeHidden();
+      await expect(page.getByRole("navigation", { name: "Navegação móvel" })).toBeVisible();
+      return;
+    }
+    await page.setViewportSize({ width: viewport.width, height: 640 });
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveCSS("position", "fixed");
+    const before = await sidebar.boundingBox();
+    const main = await content.boundingBox();
+    expect(before).not.toBeNull();
+    expect(main).not.toBeNull();
+    expect(main!.x).toBeGreaterThanOrEqual(before!.x + before!.width - 1);
+    // Ensure the page actually scrolls even with a nearly empty test dataset.
+    await page.locator("main").evaluate((node) => {
+      const spacer = document.createElement("div");
+      spacer.style.height = "1600px";
+      spacer.setAttribute("aria-hidden", "true");
+      node.appendChild(spacer);
+    });
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    const after = await sidebar.boundingBox();
+    expect(after!.y).toBeCloseTo(before!.y, 0);
+    expect(after!.height).toBeCloseTo(640, 0);
+    const nav = page.getByTestId("sidebar-navigation-scroll");
+    await expect(nav).toHaveCSS("overflow-y", "auto");
+    const scrollable = await nav.evaluate((node) => node.scrollHeight > node.clientHeight);
+    expect(scrollable).toBeTruthy();
+    await nav.getByRole("link", { name: "Sessão e Acesso" }).scrollIntoViewIfNeeded();
+    await expect(nav.getByRole("link", { name: "Sessão e Acesso" })).toBeInViewport();
+    await expect.poll(() => nav.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect((await sidebar.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  });
 });
